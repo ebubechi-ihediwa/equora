@@ -1,0 +1,26 @@
+{
+  "name": "equora",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Equora — The Web3 Equity Exchange (Stellar Testnet demo)",
+  "packageManager": "pnpm@10.23.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "dev:web": "pnpm --filter @equora/web dev",
+    "dev:api": "pnpm --filter @equora/api dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "db:up": "pwsh scripts/dev-db.ps1 start",
+    "db:migrate": "pnpm --filter @equora/api prisma:migrate",
+    "db:seed": "pnpm --filter @equora/api prisma:seed",
+    "format": "prettier --write \"**/*.{ts,tsx,json,md,css}\" --ignore-path .gitignore"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2",
+    "turbo": "^2.5.0",
+    "typescript": "^5.9.0"
+  }
+}

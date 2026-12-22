@@ -1,0 +1,37 @@
+import { api } from '@/store/api';
+
+export interface MarketDto {
+  offeringId: string; ticker: string; name: string; company: { name: string; slug: string; sector: string };
+  offeringPrice: string; lastTradePrice: string | null; bestBid: string | null; bestAsk: string | null;
+  volume24hShares: string; volume24hValue: string; trades24h: number; indicativePriceSource: 'LAST_SETTLED_TRADE' | 'OFFERING_PRICE';
+}
+export interface BookLevel { price: string; quantity: string; orders: number }
+export interface BookDto { bids: BookLevel[]; asks: BookLevel[] }
+export interface TapeDto { settled: { id: string; quantity: string; price: string; total: string; settledAt: string; transactionHash: string | null }[]; awaitingSettlement: number }
+export interface AvailabilityDto { dusdBalance: string; dusdAvailable: string; sharesBalance: string; sharesAvailable: string }
+export interface OrderDto { id: string; offeringId: string; side: 'BUY' | 'SELL'; quantity: string; remainingQuantity: string; limitPrice: string; status: string; createdAt: string; offering: { ticker: string; name: string } }
+export interface TradeDto {
+  id: string; offeringId: string; quantity: string; executionPrice: string; totalAmount: string; status: 'MATCHED' | 'SETTLEMENT_PENDING' | 'SETTLED' | 'FAILED';
+  failureReason: string | null; createdAt: string; role: 'BUYER' | 'SELLER'; offering: { ticker: string }; settlementTransaction: { transactionHash: string | null; status: string } | null;
+}
+export interface SettlementView {
+  tradeId: string; status: string; role: 'BUYER' | 'SELLER'; transactionId: string | null; signed: { buyer: boolean; seller: boolean }; failureReason: string | null;
+  signingRequest: { address: string; preimageXdr: string; networkPassphrase: string } | null;
+}
+
+export const tradingApi = api.injectEndpoints({
+  endpoints: (b) => ({
+    markets: b.query<MarketDto[], void>({ query: () => '/markets', providesTags: ['Markets'] }),
+    book: b.query<BookDto, string>({ query: (id) => `/markets/${id}/book`, providesTags: ['Orders'] }),
+    tape: b.query<TapeDto, string>({ query: (id) => `/markets/${id}/trades`, providesTags: ['Orders', 'Trades'] }),
+    availability: b.query<AvailabilityDto, { id: string; wallet: string }>({ query: ({ id, wallet }) => ({ url: `/markets/${id}/availability`, params: { wallet } }), providesTags: ['Orders', 'Trades'] }),
+    myOrders: b.query<OrderDto[], void>({ query: () => '/orders', providesTags: ['Orders'] }),
+    myTrades: b.query<TradeDto[], void>({ query: () => '/trades', providesTags: ['Trades'] }),
+    createOrder: b.mutation<{ order: OrderDto; trades: unknown[]; duplicate: boolean }, Record<string, string>>({ query: (body) => ({ url: '/orders', method: 'POST', body }), invalidatesTags: ['Orders', 'Trades', 'Markets'] }),
+    cancelOrder: b.mutation<OrderDto, string>({ query: (id) => ({ url: `/orders/${id}/cancel`, method: 'POST' }), invalidatesTags: ['Orders', 'Markets'] }),
+    prepareSettlement: b.mutation<SettlementView, string>({ query: (id) => ({ url: `/trades/${id}/settlement`, method: 'POST' }), invalidatesTags: ['Trades'] }),
+    settlementStatus: b.mutation<SettlementView, string>({ query: (id) => ({ url: `/trades/${id}/settlement`, method: 'GET' }) }),
+    signSettlement: b.mutation<SettlementView, { id: string; signature: string }>({ query: ({ id, signature }) => ({ url: `/trades/${id}/signature`, method: 'POST', body: { signature } }), invalidatesTags: ['Trades', 'Orders', 'Portfolio', 'Markets'] }),
+  }),
+});
+export const { useMarketsQuery, useBookQuery, useTapeQuery, useAvailabilityQuery, useMyOrdersQuery, useMyTradesQuery, useCreateOrderMutation, useCancelOrderMutation, usePrepareSettlementMutation, useSettlementStatusMutation, useSignSettlementMutation } = tradingApi;

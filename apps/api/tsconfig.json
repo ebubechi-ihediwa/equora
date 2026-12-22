@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "NodeNext", "moduleResolution": "NodeNext",
+    "outDir": "dist", "rootDir": ".", "baseUrl": ".",
+    "declaration": false, "sourceMap": true, "incremental": true,
+    "emitDecoratorMetadata": true, "experimentalDecorators": true,
+    "strict": true, "strictPropertyInitialization": false, "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true, "esModuleInterop": true, "resolveJsonModule": true,
+    "types": ["node"]
+  },
+  "include": ["src/**/*", "test/**/*", "prisma/seed.ts", "prisma.config.ts", "vitest.config.ts"]
+}

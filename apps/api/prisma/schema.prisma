@@ -1,0 +1,507 @@
+// Equora data model. Financial amounts are BigInt in asset base units (see packages/shared/src/money.ts):
+//   shares  -> integer, 0 decimals
+//   payment -> DUSD, 7 decimals (1 DUSD = 10_000_000 units)
+// Postgres is an application database and a projection of chain state; it is never the authority on ownership.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────── Identity ─────────────────────────
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum Role {
+  INVESTOR
+  ISSUER
+  ADMIN
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  email        String     @unique
+  passwordHash String
+  displayName  String
+  status       UserStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  roles            UserRole[]
+  wallets          Wallet[]
+  refreshTokens    RefreshToken[]
+  walletChallenges WalletChallenge[]
+  companyMembers   CompanyMember[]
+  companiesCreated Company[]          @relation("CompanyCreator")
+  eligibilities    InvestorEligibility[] @relation("EligibilityUser")
+  eligibilitiesApproved InvestorEligibility[] @relation("EligibilityApprover")
+  subscriptions    Subscription[]
+  orders           Order[]
+  transactions     BlockchainTransaction[]
+  notifications    Notification[]
+  auditLogs        AuditLog[]
+
+  @@map("users")
+}
+
+model UserRole {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  role   Role
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role])
+  @@index([role])
+  @@map("user_roles")
+}
+
+/// Rotating refresh tokens. Only a SHA-256 hash is stored. Reuse of a revoked token revokes its whole family.
+model RefreshToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  familyId   String    @db.Uuid
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  replacedBy String?   @db.Uuid
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+// ───────────────────────── Wallets ─────────────────────────
+
+/// A wallet is only trusted once `isVerified` is set after a valid signature over a server challenge.
+model Wallet {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @db.Uuid
+  publicKey      String
+  network        String    @default("TESTNET")
+  walletProvider String?
+  isVerified     Boolean   @default(false)
+  verifiedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([publicKey, network])
+  @@index([userId])
+  @@map("wallets")
+}
+
+/// Single-use, expiring ownership challenge. The signed message embeds the nonce, key, network and expiry.
+model WalletChallenge {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  publicKey  String
+  network    String    @default("TESTNET")
+  nonce      String    @unique
+  message    String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, publicKey])
+  @@index([expiresAt])
+  @@map("wallet_challenges")
+}
+
+// ───────────────────────── Companies & offerings ─────────────────────────
+
+enum CompanyStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+model Company {
+  id          String        @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String        @unique
+  description String
+  logoUrl     String?
+  website     String?
+  sector      String
+  stage       String
+  ecosystem   String?
+  foundedYear Int?
+  /// Valuation in payment-asset base units. Null when undisclosed.
+  valuation   BigInt?
+  currency    String        @default("DUSD")
+  status      CompanyStatus @default(DRAFT)
+  isDemo      Boolean       @default(true)
+  reviewNote  String?
+  submittedAt DateTime?
+  createdById String        @db.Uuid
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  createdBy User            @relation("CompanyCreator", fields: [createdById], references: [id])
+  members   CompanyMember[]
+  offerings EquityOffering[]
+
+  @@index([status])
+  @@index([sector])
+  @@index([createdById])
+  @@map("companies")
+}
+
+model CompanyMember {
+  id        String   @id @default(uuid()) @db.Uuid
+  companyId String   @db.Uuid
+  userId    String   @db.Uuid
+  role      String   @default("OWNER")
+  createdAt DateTime @default(now())
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, userId])
+  @@index([userId])
+  @@map("company_members")
+}
+
+enum OfferingStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  OPEN
+  FULLY_SUBSCRIBED
+  CLOSED
+  PAUSED
+  REJECTED
+}
+
+model EquityOffering {
+  id                  String         @id @default(uuid()) @db.Uuid
+  companyId           String         @db.Uuid
+  name                String
+  ticker              String         @unique
+  shareClass          String         @default("COMMON")
+  /// All amounts: shares are whole units; prices/targets are DUSD base units (7 dp).
+  totalShares         BigInt
+  availableShares     BigInt
+  pricePerShare       BigInt
+  offeringTarget      BigInt
+  /// Basis points of company equity represented by the offering (100 bps = 1%).
+  equityBps           Int
+  minimumSubscription BigInt?
+  maximumSubscription BigInt?
+  startDate           DateTime
+  endDate             DateTime
+  eligibilityNotes    String?
+  status              OfferingStatus @default(DRAFT)
+  reviewNote          String?
+  tokenContractId     String?
+  offeringContractId  String?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  company       Company        @relation(fields: [companyId], references: [id])
+  subscriptions Subscription[]
+  orders        Order[]
+  trades        Trade[]
+
+  @@index([companyId])
+  @@index([status])
+  @@map("equity_offerings")
+}
+
+// ───────────────────────── Eligibility ─────────────────────────
+
+enum EligibilityStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+/// Admin-controlled demo allowlist. On-chain state must be synced before eligibility is shown as effective.
+model InvestorEligibility {
+  id               String            @id @default(uuid()) @db.Uuid
+  userId           String            @db.Uuid
+  walletAddress    String
+  eligibilityStatus EligibilityStatus @default(PENDING)
+  reason           String?
+  approvedById     String?           @db.Uuid
+  onChainSyncedAt  DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  user       User  @relation("EligibilityUser", fields: [userId], references: [id], onDelete: Cascade)
+  approvedBy User? @relation("EligibilityApprover", fields: [approvedById], references: [id])
+
+  @@unique([walletAddress])
+  @@index([userId])
+  @@index([eligibilityStatus])
+  @@map("investor_eligibilities")
+}
+
+// ───────────────────────── Primary market ─────────────────────────
+
+enum SubscriptionStatus {
+  CREATED
+  PENDING_SIGNATURE
+  SUBMITTED
+  CONFIRMED
+  FAILED
+  CANCELLED
+  EXPIRED
+}
+
+model Subscription {
+  id             String             @id @default(uuid()) @db.Uuid
+  offeringId     String             @db.Uuid
+  investorId     String             @db.Uuid
+  walletAddress  String
+  quantity       BigInt
+  unitPrice      BigInt
+  totalAmount    BigInt
+  status         SubscriptionStatus @default(CREATED)
+  transactionId  String?            @db.Uuid
+  idempotencyKey String
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  offering    EquityOffering         @relation(fields: [offeringId], references: [id])
+  investor    User                   @relation(fields: [investorId], references: [id])
+  transaction BlockchainTransaction? @relation(fields: [transactionId], references: [id])
+
+  @@unique([investorId, idempotencyKey])
+  @@index([offeringId, status])
+  @@index([walletAddress])
+  @@map("subscriptions")
+}
+
+/// Projection of on-chain balances. NEVER authoritative; reconciled against chain state by the worker.
+model Holding {
+  id                 String   @id @default(uuid()) @db.Uuid
+  walletAddress      String
+  tokenContractId    String
+  balance            BigInt   @default(0)
+  /// Quantity committed to open sell orders (backend accounting; chain enforces the real balance at settlement).
+  reservedBalance    BigInt   @default(0)
+  lastVerifiedLedger Int?
+  updatedAt          DateTime @updatedAt
+
+  @@unique([walletAddress, tokenContractId])
+  @@index([tokenContractId])
+  @@map("holdings")
+}
+
+// ───────────────────────── Secondary market ─────────────────────────
+
+enum OrderSide {
+  BUY
+  SELL
+}
+
+enum OrderType {
+  LIMIT
+}
+
+enum OrderStatus {
+  OPEN
+  PARTIALLY_FILLED
+  FILLED
+  CANCELLED
+  REJECTED
+  EXPIRED
+  SETTLEMENT_PENDING
+}
+
+model Order {
+  id                String      @id @default(uuid()) @db.Uuid
+  investorId        String      @db.Uuid
+  walletAddress     String
+  offeringId        String      @db.Uuid
+  side              OrderSide
+  orderType         OrderType   @default(LIMIT)
+  quantity          BigInt
+  /// Quantity not yet matched into a trade. Settled fills are tracked on trades, not inferred from this field.
+  remainingQuantity BigInt
+  limitPrice        BigInt
+  /// DUSD reserved for a BUY order (limitPrice * remainingQuantity). Zero for SELL orders.
+  reservedAmount    BigInt      @default(0)
+  status            OrderStatus @default(OPEN)
+  idempotencyKey    String
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  expiresAt         DateTime?
+
+  investor   User           @relation(fields: [investorId], references: [id])
+  offering   EquityOffering @relation(fields: [offeringId], references: [id])
+  buyTrades  Trade[]        @relation("BuyOrder")
+  sellTrades Trade[]        @relation("SellOrder")
+
+  @@unique([investorId, idempotencyKey])
+  @@index([offeringId, side, status, limitPrice, createdAt])
+  @@index([investorId, status])
+  @@map("orders")
+}
+
+enum TradeStatus {
+  MATCHED
+  SETTLEMENT_PENDING
+  SETTLED
+  FAILED
+}
+
+/// A trade is created by a match. It is NOT complete until `status = SETTLED` after verified on-chain settlement.
+model Trade {
+  id                      String      @id @default(uuid()) @db.Uuid
+  offeringId              String      @db.Uuid
+  buyOrderId              String      @db.Uuid
+  sellOrderId             String      @db.Uuid
+  buyerWallet             String
+  sellerWallet            String
+  quantity                BigInt
+  executionPrice          BigInt
+  totalAmount             BigInt
+  status                  TradeStatus @default(MATCHED)
+  settlementTransactionId String?     @db.Uuid
+  failureReason           String?
+  /// Unsigned Soroban auth entries (base64 XDR) for buyer and seller, plus each party's verified signature.
+  authEntries             Json?
+  validUntilLedger        Int?
+  buyerSignature          String?
+  sellerSignature         String?
+  createdAt               DateTime    @default(now())
+  updatedAt               DateTime    @updatedAt
+
+  offering              EquityOffering         @relation(fields: [offeringId], references: [id])
+  buyOrder              Order                  @relation("BuyOrder", fields: [buyOrderId], references: [id])
+  sellOrder             Order                  @relation("SellOrder", fields: [sellOrderId], references: [id])
+  settlementTransaction BlockchainTransaction? @relation(fields: [settlementTransactionId], references: [id])
+
+  @@index([offeringId, status, createdAt])
+  @@index([buyOrderId])
+  @@index([sellOrderId])
+  @@map("trades")
+}
+
+// ───────────────────────── Blockchain transactions ─────────────────────────
+
+enum TxStatus {
+  PREPARED
+  AWAITING_SIGNATURE
+  SUBMITTED
+  CONFIRMED
+  FAILED
+  EXPIRED
+}
+
+enum TxType {
+  SUBSCRIPTION
+  TRADE_SETTLEMENT
+  ELIGIBILITY_SYNC
+  OFFERING_REGISTRATION
+  DEMO_FAUCET
+}
+
+model BlockchainTransaction {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String?   @db.Uuid
+  walletAddress   String?
+  transactionHash String?   @unique
+  network         String    @default("TESTNET")
+  contractId      String?
+  transactionType TxType
+  status          TxStatus  @default(PREPARED)
+  ledger          Int?
+  preparedXdr     String?
+  idempotencyKey  String?
+  correlationId   String?
+  errorCode       String?
+  errorMessage    String?
+  expiresAt       DateTime?
+  submittedAt     DateTime?
+  confirmedAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user          User?          @relation(fields: [userId], references: [id])
+  subscriptions Subscription[]
+  trades        Trade[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([status, updatedAt])
+  @@index([walletAddress])
+  @@index([correlationId])
+  @@map("blockchain_transactions")
+}
+
+// ───────────────────────── Platform ─────────────────────────
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  type      String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  metadata  Json?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id])
+
+  @@index([actorId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+}
+
+/// PostgreSQL-backed job/outbox consumed by apps/worker (FOR UPDATE SKIP LOCKED). Retries are bounded.
+model Job {
+  id          String    @id @default(uuid()) @db.Uuid
+  type        String
+  payload     Json
+  status      JobStatus @default(PENDING)
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  runAt       DateTime  @default(now())
+  lockedAt    DateTime?
+  lastError   String?
+  dedupeKey   String?   @unique
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, runAt])
+  @@map("jobs")
+}

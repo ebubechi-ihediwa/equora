@@ -1,0 +1,15 @@
+import { Module } from '@nestjs/common';
+import { TransactionsModule } from '../transactions/transactions.module.js';
+import { AdminController } from './admin.controller.js';
+import { EligibilityService } from './eligibility.service.js';
+import { IssuerController } from './issuer.controller.js';
+import { PortfolioController } from './portfolio.controller.js';
+import { SubscriptionsController } from './subscriptions.controller.js';
+
+@Module({
+  imports: [TransactionsModule],
+  controllers: [IssuerController, AdminController, SubscriptionsController, PortfolioController],
+  providers: [EligibilityService],
+  exports: [EligibilityService],
+})
+export class MarketModule {}

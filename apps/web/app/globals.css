@@ -1,0 +1,91 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+
+/*
+ * EQUORA DESIGN TOKENS — single source of truth (Design Language §14.1).
+ * Components must reference semantic tokens (bg-surface-card, text-fg-secondary, …), never raw hex.
+ * Observed = measured in the Figma analysis; Approximate/Recommended per Design Language §3.4.
+ */
+@theme {
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Brand: lime ramp (Observed) */
+  --color-brand: #a7fc00;
+  --color-brand-50: #fbfff2; --color-brand-100: #f6ffe5; --color-brand-200: #edfecc; --color-brand-300: #e5feb3;
+  --color-brand-400: #dcfe99; --color-brand-500: #d3fe80; --color-brand-600: #cafd66; --color-brand-700: #c1fd4d;
+  --color-brand-800: #b9fd33; --color-brand-900: #b0fc19;
+  --color-brand-shade-1: #9fef00; --color-brand-shade-2: #96e300; --color-brand-shade-3: #86ca00; --color-brand-shade-4: #75b000;
+  --color-brand-shade-5: #649700; --color-brand-shade-6: #537e00; --color-brand-shade-7: #436500; --color-brand-shade-8: #324c00;
+  --color-brand-shade-9: #213200; --color-brand-shade-10: #111900;
+  --color-brand-tile: #1c2a00;
+  --color-on-brand: #030500;
+
+  /* Accent: violet (data + secondary emphasis only — never primary actions) */
+  --color-accent: #683fea;
+  --color-accent-100: #e8e2fc; --color-accent-200: #d9cffa; --color-accent-300: #c3b2f7;
+  --color-orange: #ff8a00; --color-orange-100: #fbece4; --color-orange-200: #f0bc9f;
+
+  /* Surfaces (stepped dark) */
+  --color-canvas: #030500;
+  --color-surface-sidebar: #141414;
+  --color-surface-card: #181818;
+  --color-surface-raised: #1d1d1d;
+  --color-surface-deep: #0d0d0d;
+  --color-border: #343434;
+
+  /* Text */
+  --color-fg: #ffffff;
+  --color-fg-secondary: #b3b4b3;
+  --color-fg-tertiary: #a5a5a5;
+  --color-fg-muted: #838383;
+  --color-fg-disabled: #616161;
+
+  /* System states (always paired with a label/icon) */
+  --color-success: #29b358;
+  --color-danger: #ba2543;
+  --color-warning: #ea7e1a;
+  --color-info: #1f81b8;
+  /* Lighter tints of danger/info used only for TEXT on dark surfaces (#ba2543 on #181818 is below AA contrast). Equora addition. */
+  --color-danger-fg: #e8647d;
+  --color-info-fg: #4fb0e0;
+
+  /* Charts */
+  --color-chart-1: #a7fc00; --color-chart-2: #683fea; --color-chart-3: #ff8a00; --color-chart-4: #c3b2f7;
+
+  /* Radius scale: 4 6 8 12 16 100 */
+  --radius-xs: 4px; --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px; --radius-xl: 16px; --radius-pill: 100px;
+
+  /* Shadows: restrained. Elevation only for floating layers. */
+  --shadow-subtle: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.5);
+
+  /* Typography scale (Design Language §4.3). Line heights below font size in the source were corrected. */
+  --text-display-xl: 60px; --text-display-xl--line-height: 1.1;
+  --text-display-l: 48px; --text-display-l--line-height: 1.15;
+  --text-heading-xl: 36px; --text-heading-xl--line-height: 44px;
+  --text-heading-l: 32px; --text-heading-l--line-height: 40px;
+  --text-heading-m: 26px; --text-heading-m--line-height: 32px;
+  --text-heading-s: 22px; --text-heading-s--line-height: 28px;
+  --text-body-l: 18px; --text-body-l--line-height: 30px;
+  --text-body: 16px; --text-body--line-height: 24px;
+  --text-body-sm: 14px; --text-body-sm--line-height: 24px;
+  --text-caption: 14px; --text-caption--line-height: 18px;
+  --text-label: 13px; --text-label--line-height: 18px;
+  --text-micro: 12px; --text-micro--line-height: 18px;
+
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+}
+
+@layer base {
+  :root { color-scheme: dark; }
+  html { background: var(--color-canvas); }
+  body { @apply bg-canvas text-fg font-sans antialiased; font-size: 16px; line-height: 24px; }
+  /* Tabular numerals for every financial value (Recommended, §4.4). */
+  .num { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  ::selection { background: var(--color-brand); color: var(--color-on-brand); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+}

@@ -1,0 +1,32 @@
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import type { Request } from 'express';
+import type { AuthUser } from '@equora/shared';
+import { CurrentUser } from '../common/decorators/index.js';
+import { AssociateWalletDto, VerifyWalletDto } from './dto/wallet.dto.js';
+import { WalletsService } from './wallets.service.js';
+
+@ApiTags('wallets') @ApiBearerAuth()
+@Controller('wallets')
+export class WalletsController {
+  constructor(private readonly wallets: WalletsService) {}
+
+  @Throttle({ default: { limit: 10, ttl: 60_000 } }) @HttpCode(200) @Post('associate')
+  associate(@CurrentUser() user: AuthUser, @Body() dto: AssociateWalletDto) {
+    return this.wallets.associate(user.id, dto);
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60_000 } }) @HttpCode(200) @Post('verify')
+  verify(@CurrentUser() user: AuthUser, @Body() dto: VerifyWalletDto, @Req() req: Request) {
+    return this.wallets.verify(user.id, dto, req.ip);
+  }
+
+  @Get() list(@CurrentUser() user: AuthUser) { return this.wallets.list(user.id); }
+
+  @Get(':id/balances')
+  balances(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) { return this.wallets.balances(user.id, id); }
+
+  @HttpCode(204) @Delete(':id')
+  async remove(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<void> { await this.wallets.remove(user.id, id); }
+}

@@ -1,0 +1,57 @@
+import { z } from 'zod';
+import { TESTNET_HORIZON_URL, TESTNET_PASSPHRASE, TESTNET_RPC_URL } from '@equora/shared';
+
+const bool = z
+  .enum(['true', 'false'])
+  .default('false')
+  .transform((v) => v === 'true');
+
+export const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(4000),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  DATABASE_URL: z.string().url(),
+  /** HMAC secret for access tokens. Must be long and random in every real environment. */
+  AUTH_SECRET: z.string().min(32, 'AUTH_SECRET must be at least 32 characters'),
+  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(14),
+  /** Comma-separated list of allowed browser origins. */
+  CORS_ORIGINS: z.string().default('http://localhost:3000'),
+  COOKIE_SECURE: bool,
+  COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+  RATE_LIMIT_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
+  SWAGGER_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
+  STELLAR_NETWORK: z.literal('TESTNET').default('TESTNET'),
+  STELLAR_NETWORK_PASSPHRASE: z.literal(TESTNET_PASSPHRASE).default(TESTNET_PASSPHRASE),
+  STELLAR_RPC_URL: z.string().url().default(TESTNET_RPC_URL),
+  HORIZON_URL: z.string().url().default(TESTNET_HORIZON_URL),
+  WALLET_CHALLENGE_TTL_SECONDS: z.coerce.number().int().positive().default(300),
+  // Populated from M2 onward.
+  EQUITY_TOKEN_CONTRACT_ID: z.string().optional(),
+  OFFERING_CONTRACT_ID: z.string().optional(),
+  EXCHANGE_CONTRACT_ID: z.string().optional(),
+  PAYMENT_ASSET_ID: z.string().optional(),
+  /** Server-side platform signer; only for operations the platform itself must authorise (never user funds). */
+  PLATFORM_SIGNER_SECRET: z.string().optional(),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+export function validateEnv(raw: Record<string, unknown>): Env {
+  const parsed = envSchema.safeParse(raw);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
+    throw new Error(`Invalid environment configuration:\n${issues}`);
+  }
+  const env = parsed.data;
+  if (env.NODE_ENV === 'production') {
+    if (!env.COOKIE_SECURE) throw new Error('COOKIE_SECURE must be true in production');
+    if (/change|secret|example/i.test(env.AUTH_SECRET)) {
+      throw new Error('AUTH_SECRET looks like a placeholder; set a random value in production');
+    }
+  }
+  if (env.COOKIE_SAMESITE === 'none' && !env.COOKIE_SECURE) {
+    throw new Error('COOKIE_SAMESITE=none requires COOKIE_SECURE=true');
+  }
+  return env;
+}
