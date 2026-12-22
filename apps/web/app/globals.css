@@ -27,6 +27,8 @@
 
   /* Surfaces (stepped dark) */
   --color-canvas: #030500;
+  /* Landing code panel (extension of the spec palette; syntax colours for the contracts section only) */
+  --color-code-bg: #08090c; --color-code-surface: #0d0e13; --color-syntax-key: #8f93ff; --color-syntax-fn: #4cc79a;
   --color-surface-sidebar: #141414;
   --color-surface-card: #181818;
   --color-surface-raised: #1d1d1d;
