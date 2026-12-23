@@ -1,24 +1,43 @@
 'use client';
-import { Check, Copy } from 'lucide-react';
+import { Check, Coins, Copy, Landmark, PieChart, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import { CONTRACT_TABS, expertContract, expertTx, SAMPLE_SETTLEMENT_HASH } from './chain';
 import { Section } from './primitives';
 
-/** The contract hub: orthogonal connectors from the exchange to everything it touches. */
+const W = 560, H = 440;
+const TILES = [
+  { x: 280, y: 52, label: 'DUSD token', Icon: Coins },
+  { x: 70, y: 112, label: 'Buyer wallet', Icon: Wallet },
+  { x: 70, y: 332, label: 'Seller wallet', Icon: Wallet },
+  { x: 490, y: 112, label: 'Equity token', Icon: PieChart },
+  { x: 490, y: 332, label: 'Stellar ledger', Icon: Landmark },
+] as const;
+
+/** The contract hub: a large exchange chip wired to every party it touches. */
 function Hub() {
-  const node = (x: number, y: number, label: string) => (
-    <g key={label}><rect x={x} y={y} width="132" height="40" rx="8" fill="rgb(255 255 255 / .1)" stroke="rgb(255 255 255 / .35)" /><text x={x + 66} y={y + 25} textAnchor="middle" fontSize="12.5" fill="white" fontWeight="500">{label}</text></g>
-  );
+  const pct = (v: number, t: number) => `${(v / t) * 100}%`;
   return (
-    <svg viewBox="0 0 520 300" className="mx-auto w-full max-w-[34rem]" role="img" aria-label="The exchange contract connects the buyer wallet, seller wallet, DUSD token and equity token.">
-      <g fill="none" stroke="rgb(255 255 255 / .55)" strokeWidth="1.2" strokeDasharray="3 4">
-        <path d="M152 40 H210 V120 H228" /><path d="M152 260 H210 V180 H228" /><path d="M368 40 H310 V120 H292" /><path d="M368 260 H310 V180 H292" />
-      </g>
-      {node(20, 20, 'Buyer wallet')}{node(20, 240, 'Seller wallet')}{node(368, 20, 'DUSD token')}{node(368, 240, 'Equity token')}
-      <rect x="228" y="108" width="64" height="84" rx="10" fill="rgb(3 5 0 / .55)" stroke="white" strokeOpacity=".7" />
-      <text x="260" y="146" textAnchor="middle" fontSize="11" fill="white" fontWeight="700" letterSpacing="2">EQUORA</text>
-      <text x="260" y="164" textAnchor="middle" fontSize="9" fill="white" opacity=".75">exchange</text>
-    </svg>
+    <div className="relative mx-auto w-full max-w-[36rem]" style={{ aspectRatio: `${W} / ${H}` }} role="img" aria-label="The Equora exchange contract connects the buyer wallet, seller wallet, DUSD token, equity token and the Stellar ledger.">
+      <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full" aria-hidden>
+        <g fill="none" stroke="rgb(255 255 255 / .38)" strokeWidth="1.2">
+          <path d="M280 116 V120" /><path d="M70 178 V190 H196" /><path d="M70 294 V250 H196" /><path d="M490 178 V190 H364" /><path d="M490 294 V250 H364" />
+        </g>
+        <g stroke="rgb(255 255 255 / .4)" strokeWidth="1.2">{[200, 214, 228, 242].map((y) => <g key={y}><path d={`M184 ${y} H196`} /><path d={`M364 ${y} H376`} /></g>)}</g>
+        <g fill="white">{[[70, 178], [70, 294], [490, 178], [490, 294]].map(([cx, cy]) => <circle key={`${cx}${cy}`} cx={cx} cy={cy} r="2.5" />)}</g>
+      </svg>
+      <div className="absolute flex items-center justify-center rounded-[26px] bg-white/10 ring-1 ring-inset ring-white/30 backdrop-blur-sm" style={{ left: pct(196, W), top: pct(120, H), width: pct(168, W), height: pct(200, H) }}>
+        <div className="flex size-[78%] flex-col items-center justify-center gap-3 rounded-[18px] bg-gradient-to-b from-white to-accent-100 shadow-[0_12px_30px_-8px_rgb(20_10_80/.55)]">
+          <svg aria-hidden viewBox="0 0 16 16" className="w-[34%] text-on-brand"><rect x="1" y="2" width="14" height="2.6" rx="1.3" fill="currentColor" /><rect x="1" y="6.7" width="9.5" height="2.6" rx="1.3" fill="currentColor" /><rect x="1" y="11.4" width="14" height="2.6" rx="1.3" fill="currentColor" /></svg>
+          <span className="text-[clamp(11px,1.5vw,16px)] font-semibold uppercase leading-none tracking-[0.28em] text-accent">Equora</span>
+        </div>
+      </div>
+      {TILES.map(({ x, y, label, Icon }) => (
+        <div key={label} className="absolute flex -translate-x-1/2 flex-col items-center gap-1.5" style={{ left: pct(x, W), top: pct(y - 38, H) }}>
+          <div className="flex size-[clamp(48px,6.4vw,76px)] items-center justify-center rounded-[18px] bg-white/12 text-white ring-1 ring-inset ring-white/30 backdrop-blur-sm"><Icon className="size-[42%]" aria-hidden /></div>
+          <span className="hidden whitespace-nowrap text-label text-white/85 sm:block">{label}</span>
+        </div>
+      ))}
+    </div>
   );
 }
 
