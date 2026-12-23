@@ -16,6 +16,10 @@ const raw = fetchBaseQuery({
   },
 });
 
+/** Refresh tokens rotate and reuse revokes the session, and the cookie is shared by every tab: tabs must refresh one at a time. */
+export const exclusiveRefresh = <T,>(fn: () => Promise<T>): Promise<T> =>
+  typeof navigator !== 'undefined' && navigator.locks ? navigator.locks.request('equora-refresh', fn) as Promise<T> : fn();
+
 let refreshing: Promise<boolean> | null = null; // single-flight: one refresh for many concurrent 401s
 
 const toApiError = (e: FetchBaseQueryError): ApiError => {
@@ -32,13 +36,13 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, ApiError> = async (arg
   let res = await raw(args, api, extra);
   const url = typeof args === 'string' ? args : args.url;
   if (res.error?.status === 401 && !url.startsWith('/auth/')) {
-    refreshing ??= (async () => {
+    refreshing ??= exclusiveRefresh(async () => {
       const r = await raw({ url: '/auth/refresh', method: 'POST' }, api, extra);
       const env = r.data as ApiResponse<{ accessToken: string }> | undefined;
       if (env?.success) { api.dispatch(tokenRefreshed(env.data.accessToken)); return true; }
       api.dispatch(sessionEnded());
       return false;
-    })().finally(() => { refreshing = null; });
+    }).finally(() => { refreshing = null; });
     if (await refreshing) res = await raw(args, api, extra);
   }
   if (res.error) return { error: toApiError(res.error) };
