@@ -1,26 +1,40 @@
-import { KeyRound, ListChecks, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { DemoNotice } from '@/components/shared/demo-notice';
+import { useId } from 'react';
 import { Eyebrow, HairCard, Heading, Section } from './primitives';
 import { Reveal } from './reveal';
 
 const TILES = [
-  { icon: KeyRound, tone: 'from-brand/30 to-brand/5', title: 'Non-custodial', body: 'Your wallet signs every transaction. Equora never holds a private key and cannot move your assets.' },
-  { icon: ShieldCheck, tone: 'from-accent/40 to-accent/5', title: 'Rules in the contract', body: 'Eligibility, one-time settlement and atomic swaps are enforced by the contracts, not by a database flag.' },
-  { icon: ListChecks, tone: 'from-orange/30 to-orange/5', title: 'Exact and auditable', body: 'Money is integer base units end to end, and sensitive actions are written to an audit log.' },
-];
+  { word: 'KEYS', ring: 'NON-CUSTODIAL · YOUR WALLET SIGNS · ', tone: 'from-brand/45 to-brand/10', title: 'Non-custodial', body: 'Your wallet signs every transaction. Equora never holds a private key and cannot move your assets.' },
+  { word: 'RULES', ring: 'ENFORCED IN THE CONTRACT · ONE-TIME SETTLEMENT · ', tone: 'from-accent/50 to-accent/10', title: 'Rules in the contract', body: 'Eligibility, one-time settlement and atomic swaps are enforced by the contracts, not by a database flag.' },
+  { word: 'EXACT', ring: 'INTEGER BASE UNITS · AUDIT LOG · ', tone: 'from-orange/45 to-orange/10', title: 'Exact and auditable', body: 'Money is integer base units end to end, and sensitive actions are written to an audit log.' },
+] as const;
+
+function Medallion({ word, ring }: { word: string; ring: string }) {
+  const id = useId();
+  return (
+    <div className="coin coin-silver coin-static flex size-[150px] items-center justify-center rounded-full" aria-hidden>
+      <svg viewBox="0 0 100 100" className="absolute inset-0 size-full">
+        <defs><path id={id} d="M50 50 m-38 0 a38 38 0 1 1 76 0 a38 38 0 1 1 -76 0" /></defs>
+        <text className="medallion-ring"><textPath href={`#${id}`}>{ring}</textPath></text>
+      </svg>
+      <span className="relative text-[15px] font-bold tracking-[0.2em] text-[var(--ink)]">{word}</span>
+    </div>
+  );
+}
 
 export function Trust() {
   return (
     <Section id="trust" className="py-20" label="Security">
       <Reveal className="mb-10 grid gap-6 md:grid-cols-[1.4fr_1fr] md:items-end">
-        <div><Eyebrow>Security by design</Eyebrow><Heading lead="Built so nobody has to simply trust us." /></div>
+        <div><Eyebrow><ShieldCheck className="mr-1.5 inline size-3.5" aria-hidden />Security by design</Eyebrow><Heading lead="Built so nobody has to simply trust us." /></div>
         <p className="text-body text-fg-secondary">Every settlement is checked against the ledger before the app calls it done.</p>
       </Reveal>
       <div className="grid gap-4 md:grid-cols-3">
-        {TILES.map(({ icon: Icon, tone, title, body }, i) => (
+        {TILES.map(({ word, ring, tone, title, body }, i) => (
           <Reveal key={title} delay={i * 0.08} lift>
             <HairCard className="h-full">
-              <div className={`flex h-40 items-center justify-center bg-gradient-to-br ${tone}`}><div className="flex size-20 items-center justify-center rounded-pill bg-canvas/60 ring-1 ring-inset ring-white/15 backdrop-blur"><Icon className="size-9 text-fg" aria-hidden /></div></div>
+              <div className={`m-2 flex h-[250px] items-center justify-center rounded-[4px] bg-gradient-to-br ${tone}`}><Medallion word={word} ring={ring} /></div>
               <div className="p-5"><h3 className="text-[19px] font-medium tracking-[-0.02em]">{title}</h3><p className="mt-2 text-body-sm text-fg-tertiary">{body}</p></div>
             </HairCard>
           </Reveal>

@@ -26,6 +26,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           <div className="mt-12 space-y-4 border-t border-border/60 pt-6">
             <DemoNotice />
             <p className="text-label text-fg-muted">Equora is a hackathon demo, not a bank, broker or exchange. Companies are fictional; equity tokens and DUSD have no monetary value and confer no legal ownership. Not independently audited.</p>
+            <div className="flex items-center justify-between pt-2 text-label text-fg-muted"><span>© Equora 2026</span><Link href="#main" className="hover:text-fg">Back to top ↑</Link></div>
           </div>
         </div>
       </footer>

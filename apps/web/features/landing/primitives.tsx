@@ -12,7 +12,7 @@ export function Section({ id, className, children, label }: { id?: string; class
 /** Two-tone heading: the lead clause is bright, the continuation recedes (tight tracking, weight 500). */
 export function Heading({ lead, rest, as: Tag = 'h2', className }: { lead: string; rest?: string; as?: 'h1' | 'h2'; className?: string }) {
   return (
-    <Tag className={cn('text-balance text-[clamp(1.75rem,3.4vw,2.875rem)] font-medium leading-[1.06] tracking-[-0.04em]', className)}>
+    <Tag className={cn('text-balance text-[clamp(1.9rem,2.9vw,2.9rem)] font-medium leading-[1.08] tracking-[-0.035em]', className)}>
       {lead} {rest && <span className="text-fg-muted">{rest}</span>}
     </Tag>
   );

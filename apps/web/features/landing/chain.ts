@@ -5,3 +5,11 @@ export const SAMPLE_SETTLEMENT_HASH = '129dc0e4a63d4999303f3f3bb149ea747b2dec313
 export const expertContract = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
 export const expertTx = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 export const short = (s: string) => `${s.slice(0, 6)}…${s.slice(-6)}`;
+
+/** Deployed Testnet contracts (source: contracts/deployments.testnet.json). */
+export const CONTRACT_TABS = [
+  { key: 'Exchange', label: 'Exchange contract', id: EXCHANGE_CONTRACT_ID },
+  { key: 'DUSD', label: 'DUSD demo dollar', id: DUSD_CONTRACT_ID },
+  { key: 'ASTRA', label: 'ASTRA equity token', id: 'CDG24Q64I7O66URCZ46LLW3XCWWQGWPLCF2FDNV2SEZYIWKABKMEZIUW' },
+  { key: 'NOVA', label: 'NOVA equity token', id: 'CB6A2YYERNBBLB5QDUOXWXLSEARUIGX7WYYHA6LK7QIYUPPQ3MWM4BOZ' },
+] as const;

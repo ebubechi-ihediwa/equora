@@ -117,3 +117,7 @@
 .coin-violet { --e1: #d9ccfb; --e2: #8e6cf5; --f1: #ece6ff; --f2: #b7a3f7; --f3: #e3dbff; --f4: #8f74ee; --ink: #4527b8; }
 .coin-copper { --e1: #f3cdb7; --e2: #b9805f; --f1: #fbe3d4; --f2: #e0a98c; --f3: #f6d6c4; --f4: #c98f72; --ink: #94532f; }
 .coin-lime { --e1: #e9ffb8; --e2: #86ca00; --f1: #f4ffd6; --f2: #bdf24d; --f3: #e6fba8; --f4: #98d700; --ink: #3c5a00; }
+
+/* Static (in-flow) coin used as a security medallion. */
+.coin-static { position: relative; }
+.medallion-ring { font-size: 6.4px; letter-spacing: 0.22em; font-weight: 700; fill: var(--ink); text-transform: uppercase; }

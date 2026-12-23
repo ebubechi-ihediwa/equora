@@ -2,7 +2,15 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useRef } from 'react';
-import { HairCard, Heading, Section } from './primitives';
+import { Heading, Illustrative, Section } from './primitives';
+
+const MOCKS = [
+  'Subscribed · 10 ASTRA',
+  'Buy 5 @ 12.00 · reserved 60.00 DUSD',
+  'Matched · not a trade yet',
+  'Buyer ✓  ·  Seller ✓',
+  'Settled · ledger confirmed',
+];
 
 const STEPS = [
   { n: '01', title: 'Subscribe', body: 'An approved investor buys shares in an open offering. The wallet signs one transaction; the offering contract moves DUSD to the issuer and mints the shares.', tag: 'Primary market' },
@@ -30,12 +38,13 @@ export function Lifecycle() {
       <ul ref={track} className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0 [scrollbar-width:none]">
         {STEPS.map((s, i) => (
           <motion.li key={s.n} className="w-[300px] shrink-0 snap-start" initial={{ opacity: 0, x: 40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, margin: '-40px' }} transition={{ duration: 0.5, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }} whileHover={{ y: -4 }}>
-            <HairCard className="flex h-full min-h-72 flex-col rounded-[10px] p-[26px]">
+            <article className={`flex h-full min-h-[328px] flex-col rounded-[10px] p-[26px] ring-1 ring-inset ring-border ${i % 2 ? 'bg-surface-raised' : 'bg-surface-card'}`}>
               <span className="num text-heading-m font-medium tracking-tight text-brand">{s.n}</span>
               <h3 className="mt-6 text-[19px] font-medium tracking-[-0.02em]">{s.title}</h3>
               <p className="mt-2 flex-1 text-body-sm text-fg-tertiary">{s.body}</p>
-              <span className="mt-4 self-start rounded-pill bg-surface-deep px-2.5 py-1 text-micro text-fg-muted ring-1 ring-inset ring-border">{s.tag}</span>
-            </HairCard>
+              <div className="mt-4 flex items-center justify-between gap-2 rounded-[6px] bg-surface-deep px-3 py-2.5 text-label ring-1 ring-inset ring-border"><span className="num truncate">{MOCKS[i]}</span><Illustrative /></div>
+              <span className="mt-3 self-start text-micro text-fg-muted">{s.tag}</span>
+            </article>
           </motion.li>
         ))}
       </ul>
