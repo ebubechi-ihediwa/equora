@@ -29,11 +29,11 @@
   --color-canvas: #030500;
   /* Landing code panel (extension of the spec palette; syntax colours for the contracts section only) */
   --color-code-bg: #08090c; --color-code-surface: #0d0e13; --color-syntax-key: #8f93ff; --color-syntax-fn: #4cc79a;
-  --color-surface-sidebar: #141414;
-  --color-surface-card: #181818;
-  --color-surface-raised: #1d1d1d;
-  --color-surface-deep: #0d0d0d;
-  --color-border: #343434;
+  --color-surface-sidebar: #0f1012;
+  --color-surface-card: #141517;
+  --color-surface-raised: #1a1c1f;
+  --color-surface-deep: #0b0c0d;
+  --color-border: #2a2d31;
 
   /* Text */
   --color-fg: #ffffff;
@@ -47,7 +47,7 @@
   --color-danger: #ba2543;
   --color-warning: #ea7e1a;
   --color-info: #1f81b8;
-  /* Lighter tints of danger/info used only for TEXT on dark surfaces (#ba2543 on #181818 is below AA contrast). Equora addition. */
+  /* Lighter tints of danger/info used only for TEXT on dark surfaces (#ba2543 on #141517 is below AA contrast). Equora addition. */
   --color-danger-fg: #e8647d;
   --color-info-fg: #4fb0e0;
 

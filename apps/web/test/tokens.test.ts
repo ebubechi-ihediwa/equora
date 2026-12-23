@@ -13,8 +13,8 @@ const token = (name: string) => new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`).ex
 describe('design tokens match the spec', () => {
   it.each([
     ['color-brand', '#a7fc00'], ['color-accent', '#683fea'], ['color-orange', '#ff8a00'],
-    ['color-canvas', '#030500'], ['color-surface-sidebar', '#141414'], ['color-surface-card', '#181818'], ['color-surface-raised', '#1d1d1d'],
-    ['color-border', '#343434'], ['color-fg', '#ffffff'], ['color-fg-secondary', '#b3b4b3'], ['color-fg-muted', '#838383'],
+    ['color-canvas', '#030500'], ['color-surface-sidebar', '#0f1012'], ['color-surface-card', '#141517'], ['color-surface-raised', '#1a1c1f'],
+    ['color-border', '#2a2d31'], ['color-fg', '#ffffff'], ['color-fg-secondary', '#b3b4b3'], ['color-fg-muted', '#838383'],
     ['color-success', '#29b358'], ['color-danger', '#ba2543'], ['color-warning', '#ea7e1a'], ['color-info', '#1f81b8'],
     ['color-brand-tile', '#1c2a00'], ['color-on-brand', '#030500'],
   ])('%s = %s', (name, hex) => expect(token(name)).toBe(hex));

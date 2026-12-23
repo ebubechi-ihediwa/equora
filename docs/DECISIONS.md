@@ -61,3 +61,6 @@ Recorded per the Master Implementation Prompt §2 and §10.5. "Deviation" = diff
 - **D-36 Atomic faucet claim.** The demo faucet inserts its transaction row under a per-user Postgres advisory lock *before* minting, so concurrent calls cannot double-mint (found in the M4 security review; covered by a 4-way concurrent test).
 - **D-37 Migrations run on API boot in the Railway image** (`prisma migrate deploy && node dist/main.js`), a deliberate demo-scale simplification of "apply migrations deliberately".
 - **D-38 Deployment is prepared, not executed.** Publishing to Vercel/Railway and placing the signer secret on a hosted server is outward-facing and was left for the owner's go-ahead.
+
+## D-39 Card surfaces: cool charcoal
+User asked for a different gray than the spec neutral (#141414/#181818/#1d1d1d/#0d0d0d, border #343434). Tried a lime-tinted green-black, then settled on cool charcoal: sidebar #0f1012, card #141517, raised #1a1c1f, deep #0b0c0d, border #2a2d31. Deviates from the spec palette; token test updated.
