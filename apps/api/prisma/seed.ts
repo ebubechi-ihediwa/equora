@@ -50,8 +50,8 @@ const now = new Date(), end = new Date(now.getTime() + 365 * 86_400_000);
 for (const d of demo) {
   const owner = d.ticker === 'ASTRA' ? issuer : admin;
   const company = await prisma.company.upsert({
-    where: { slug: d.slug }, update: {},
-    create: { slug: d.slug, name: d.name, description: d.description, sector: d.sector, stage: d.stage, ecosystem: 'Stellar', foundedYear: d.founded, valuation: d.valuation * U, status: 'APPROVED', isDemo: true, createdById: owner.id, submittedAt: now, reviewNote: 'Seeded demo company' },
+    where: { slug: d.slug }, update: { logoUrl: `/logos/${d.slug}.svg` },
+    create: { slug: d.slug, logoUrl: `/logos/${d.slug}.svg`, name: d.name, description: d.description, sector: d.sector, stage: d.stage, ecosystem: 'Stellar', foundedYear: d.founded, valuation: d.valuation * U, status: 'APPROVED', isDemo: true, createdById: owner.id, submittedAt: now, reviewNote: 'Seeded demo company' },
   });
   await prisma.companyMember.upsert({ where: { companyId_userId: { companyId: company.id, userId: owner.id } }, update: {}, create: { companyId: company.id, userId: owner.id } });
   const c = dep.offerings[d.ticker];

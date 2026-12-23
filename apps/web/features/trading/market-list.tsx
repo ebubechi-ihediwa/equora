@@ -43,7 +43,7 @@ export function MarketList() {
           <>
             <Carousel title="Popular markets">
               {data.map((m, i) => (
-                <AssetCard key={m.offeringId} highlight={i === 0} logo={<LogoTile name={m.company.name} />} name={m.company.name}
+                <AssetCard key={m.offeringId} highlight={i === 0} logo={<LogoTile name={m.company.name} src={m.company.logoUrl} />} name={m.company.name}
                   facts={<>{price(m)} DUSD <span className="text-fg-disabled">|</span> {m.trades24h ? `${m.trades24h} trades 24h` : 'No trades yet'}</>}
                   actions={<><Button asChild size="sm" className="w-full"><Link href={`/markets/${m.offeringId}`}>Trade</Link></Button><Button asChild size="sm" variant="secondary" className="w-full"><Link href={`/companies/${m.company.slug}`}>Learn more</Link></Button></>} />
               ))}
@@ -52,7 +52,7 @@ export function MarketList() {
               <ul className="divide-y divide-border">
                 {data.map((m) => (
                   <li key={m.offeringId}><Link href={`/markets/${m.offeringId}`} className="-mx-2 block rounded-card px-2 transition-colors hover:bg-surface-raised/50">
-                    <AssetRow logo={<LogoTile size="sm" name={m.company.name} />} name={m.company.name} sub={`${m.ticker} · ${m.company.sector}`} value={`${price(m)} DUSD`}
+                    <AssetRow logo={<LogoTile size="sm" name={m.company.name} src={m.company.logoUrl} />} name={m.company.name} sub={`${m.ticker} · ${m.company.sector}`} value={`${price(m)} DUSD`}
                       valueSub={<>Bid {m.bestBid ? plain(m.bestBid) : '—'} · Ask {m.bestAsk ? plain(m.bestAsk) : '—'}</>}
                       trailing={<span className="hidden sm:block">{m.indicativePriceSource === 'LAST_SETTLED_TRADE' ? <StatusPill tone="success">Last trade</StatusPill> : <StatusPill>Offering price</StatusPill>}</span>} />
                   </Link></li>
