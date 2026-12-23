@@ -1,5 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { sameSite } from './site.js';
 import { fetchIssuerToml, type IssuerToml } from './toml.js';
 
 export interface CatalogAsset {
@@ -10,19 +11,19 @@ export interface CatalogAsset {
 }
 export interface CatalogResult { source: 'horizon-testnet'; fetchedAt: string; items: CatalogAsset[] }
 
-const WATCHED_CODES = ['USDC', 'EURC', 'USDY', 'TBILL', 'BENJI', 'GOLD', 'SRT'], PER_CODE = 2, MIN_HOLDERS = 3, TTL_MS = 15 * 60_000;
+const WATCHED_CODES = ['USDC', 'USDT', 'RLUSD', 'PYUSD', 'AQUA', 'EURC', 'USDY', 'TBILL', 'BENJI', 'GOLD', 'SRT'], PER_CODE = 2, MIN_HOLDERS = 3, TTL_MS = 15 * 60_000;
 
 export interface CatalogCandle { t: number; open: string; high: string; low: string; close: string; volume: string; trades: number }
 export interface CatalogTrade { time: string; price: string; amount: string; counterAmount: string }
 export interface CatalogDetail { source: 'horizon-testnet'; fetchedAt: string; asset: CatalogAsset; quote: 'XLM'; candles: CatalogCandle[]; recent: CatalogTrade[]; reference: CatalogReference | null; issuer: IssuerToml | null }
 
 export interface CatalogReference {
-  source: 'coingecko'; fetchedAt: string; id: string; name: string; symbol: string; image: string | null; description: string | null;
+  source: 'coingecko'; /** curated: a vetted code-to-coin mapping. domain: same symbol and the coin's homepage is the site the issuer proved it controls. */ match: 'curated' | 'domain'; fetchedAt: string; id: string; name: string; symbol: string; image: string | null; description: string | null;
   priceUsd: string | null; change24hPct: string | null; marketCapUsd: string | null; sparkline7d: number[]; homepage: string | null; url: string;
 }
 
 /** Real-world tokens that share a code with a Testnet asset. Curated by hand: matching on the code alone would also match look-alike Testnet assets. */
-const REFERENCE_IDS: Record<string, string> = { USDC: 'usd-coin', EURC: 'euro-coin', USDY: 'ondo-us-dollar-yield', BENJI: 'franklin-templeton-benji', TBILL: 'openeden-tbill' };
+const REFERENCE_IDS: Record<string, string> = { USDC: 'usd-coin', USDT: 'tether', RLUSD: 'ripple-usd', PYUSD: 'paypal-usd', AQUA: 'aquarius', EURC: 'euro-coin', USDY: 'ondo-us-dollar-yield', BENJI: 'franklin-templeton-benji', TBILL: 'openeden-tbill' };
 
 interface HorizonAsset {
   asset_code: string; asset_issuer: string; accounts: { authorized: number }; balances: { authorized: string };
@@ -111,7 +112,9 @@ export class CatalogService {
         `/trade_aggregations?${pair}&start_time=${end - 180 * 86_400_000}&end_time=${end}&resolution=86400000&limit=200&order=asc`, { _embedded: { records: [] } }),
       get<{ _embedded: { records: { ledger_close_time: string; base_amount: string; counter_amount: string; price: { n: string; d: string } }[] } }>(`/trades?${pair}&limit=10&order=desc`, { _embedded: { records: [] } }),
     ]);
-    const [reference, issuerInfo] = await Promise.all([this.reference(code), this.issuerToml(code, issuer, this.toAsset(rec).homeDomain)]);
+    const homeDomain = this.toAsset(rec).homeDomain;
+    const issuerInfo = await this.issuerToml(code, issuer, homeDomain);
+    const reference = await this.reference(code, issuerInfo?.listsAsset ? homeDomain : null);
     const value: CatalogDetail = {
       source: 'horizon-testnet', fetchedAt: new Date().toISOString(), asset: this.toAsset(rec), quote: 'XLM',
       candles: agg._embedded.records.map((c) => ({ t: Number(c.timestamp), open: c.open, high: c.high, low: c.low, close: c.close, volume: c.base_volume, trades: Number(c.trade_count) })),
@@ -153,16 +156,12 @@ export class CatalogService {
 
   private readonly refs = new Map<string, { at: number; value: CatalogReference | null }>();
 
-  /** CoinGecko data for the real token behind a code, or null when we have no vetted mapping or the service is unavailable. */
-  async reference(code: string): Promise<CatalogReference | null> {
-    const id = REFERENCE_IDS[code.toUpperCase()];
-    if (!id) return null;
+  /** One CoinGecko coin by id, cached. Null when the call fails and nothing stale is held. */
+  private async coin(id: string, match: CatalogReference['match']): Promise<CatalogReference | null> {
     const hit = this.refs.get(id);
     if (hit && Date.now() - hit.at < 10 * 60_000) return hit.value;
-    const key = this.config.get('COINGECKO_API_KEY');
-    const headers: Record<string, string> = key ? { 'x-cg-demo-api-key': key } : {};
     try {
-      const res = await fetch(`https://api.coingecko.com/api/v3/coins/${id}?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=true`, { headers, signal: AbortSignal.timeout(8_000) });
+      const res = await fetch(`https://api.coingecko.com/api/v3/coins/${id}?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=true`, { headers: this.cgHeaders(), signal: AbortSignal.timeout(8_000) });
       if (!res.ok) throw new Error(`CoinGecko returned ${res.status}`);
       const j = (await res.json()) as {
         id: string; name: string; symbol: string; image?: { small?: string }; description?: { en?: string }; links?: { homepage?: string[] };
@@ -170,7 +169,7 @@ export class CatalogService {
       };
       const md = j.market_data;
       const value: CatalogReference = {
-        source: 'coingecko', fetchedAt: new Date().toISOString(), id: j.id, name: j.name, symbol: j.symbol.toUpperCase(), image: j.image?.small ?? null,
+        source: 'coingecko', match, fetchedAt: new Date().toISOString(), id: j.id, name: j.name, symbol: j.symbol.toUpperCase(), image: j.image?.small ?? null,
         description: (j.description?.en ?? '').replace(/<[^>]+>/g, '').trim().slice(0, 600) || null,
         priceUsd: md?.current_price?.usd != null ? String(md.current_price.usd) : null,
         change24hPct: md?.price_change_percentage_24h != null ? md.price_change_percentage_24h.toFixed(2) : null,
@@ -184,5 +183,41 @@ export class CatalogService {
       this.log.warn(`CoinGecko lookup failed for ${id}: ${(e as Error).message}`);
       return hit?.value ?? null; // stale beats nothing; fetchedAt tells the truth
     }
+  }
+
+  private cgHeaders(): Record<string, string> {
+    const key = this.config.get('COINGECKO_API_KEY');
+    return key ? { 'x-cg-demo-api-key': key } : {};
+  }
+
+  private readonly matches = new Map<string, { at: number; value: CatalogReference | null }>();
+
+  /**
+   * CoinGecko data for the real token behind a code. A hand-vetted mapping wins. Otherwise, only when the issuer proved its home domain
+   * (its stellar.toml lists this asset, passed as `verifiedDomain`), we accept a coin with the same symbol whose CoinGecko homepage is the same site.
+   * Null when neither applies or CoinGecko is unavailable.
+   */
+  async reference(code: string, verifiedDomain: string | null = null): Promise<CatalogReference | null> {
+    const id = REFERENCE_IDS[code.toUpperCase()];
+    if (id) return this.coin(id, 'curated');
+    if (!verifiedDomain) return null;
+    const key = `${code.toUpperCase()}@${verifiedDomain}`, hit = this.matches.get(key);
+    if (hit && Date.now() - hit.at < 60 * 60_000) return hit.value;
+    let value: CatalogReference | null = null;
+    try {
+      const res = await fetch(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(code)}`, { headers: this.cgHeaders(), signal: AbortSignal.timeout(8_000) });
+      if (!res.ok) throw new Error(`CoinGecko search returned ${res.status}`);
+      const { coins = [] } = (await res.json()) as { coins?: { id: string; symbol: string }[] };
+      for (const c of coins.filter((x) => x.symbol.toUpperCase() === code.toUpperCase()).slice(0, 3)) {
+        const ref = await this.coin(c.id, 'domain');
+        if (ref && sameSite(ref.homepage, verifiedDomain)) { value = { ...ref, match: 'domain' }; break; }
+      }
+    } catch (e) {
+      this.log.warn(`CoinGecko search failed for ${code}: ${(e as Error).message}`);
+      return hit?.value ?? null; // a failed lookup is not cached as "no match"
+    }
+    this.matches.set(key, { at: Date.now(), value });
+    if (this.matches.size > 200) this.matches.delete(this.matches.keys().next().value as string);
+    return value;
   }
 }

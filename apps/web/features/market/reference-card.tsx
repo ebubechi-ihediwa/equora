@@ -31,7 +31,7 @@ export function ReferenceCard({ r, code }: { r: CatalogReference; code: string }
       <Spark points={r.sparkline7d} up={(change ?? 0) >= 0} />
       {r.marketCapUsd && <p className="text-label text-fg-muted">Market cap <span className="num text-fg-secondary">{Number(r.marketCapUsd).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })}</span></p>}
       {r.description && <p className="line-clamp-4 text-body-sm text-fg-tertiary">{r.description}</p>}
-      <p className="text-micro text-fg-muted">Reference data for the mainnet token {r.symbol}, not for this Testnet {code} asset, which has no value. Source: <a href={r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-brand hover:underline">CoinGecko <ExternalLink className="size-3" aria-hidden /></a> · updated {new Date(r.fetchedAt).toLocaleTimeString()}</p>
+      <p className="text-micro text-fg-muted">{r.match === 'domain' ? <>Matched by symbol and website: this issuer proved it controls {r.homepage ? new URL(r.homepage).hostname : 'its domain'} in its stellar.toml. This is mainnet {r.symbol} data, not this Testnet {code} asset, which has no value.</> : <>Reference data for the mainnet token {r.symbol}, not for this Testnet {code} asset, which has no value.</>} Source: <a href={r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-brand hover:underline">CoinGecko <ExternalLink className="size-3" aria-hidden /></a> · updated {new Date(r.fetchedAt).toLocaleTimeString()}</p>
     </DetailCard>
   );
 }

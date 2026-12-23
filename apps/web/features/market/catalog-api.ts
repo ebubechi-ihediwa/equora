@@ -9,7 +9,7 @@ export interface CatalogResult { source: 'horizon-testnet'; fetchedAt: string; i
 export interface CatalogCandle { t: number; open: string; high: string; low: string; close: string; volume: string; trades: number }
 export interface CatalogTrade { time: string; price: string; amount: string; counterAmount: string }
 export interface CatalogReference {
-  source: 'coingecko'; fetchedAt: string; id: string; name: string; symbol: string; image: string | null; description: string | null;
+  source: 'coingecko'; match: 'curated' | 'domain'; fetchedAt: string; id: string; name: string; symbol: string; image: string | null; description: string | null;
   priceUsd: string | null; change24hPct: string | null; marketCapUsd: string | null; sparkline7d: number[]; homepage: string | null; url: string;
 }
 export interface IssuerToml {
