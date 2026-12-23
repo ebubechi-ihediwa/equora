@@ -71,7 +71,7 @@ export function MyTrades({ offeringId }: { offeringId: string }) {
   const { data } = useMyTradesQuery(undefined, { pollingInterval: 5000, skipPollingIfUnfocused: true });
   const rows = (data ?? []).filter((t) => t.offeringId === offeringId).slice(0, 15);
   return (
-    <Card className={DETAIL_CARD}><CardTitle className={DETAIL_TITLE}>Your executions</CardTitle>
+    <Card data-tour="order-executions" className={DETAIL_CARD}><CardTitle className={DETAIL_TITLE}>Your executions</CardTitle>
       <p className="text-label text-fg-muted">Settlement uses a dual-signature Soroban call: you sign only your own authorisation. Some wallets cannot sign authorisation entries yet (see notes).</p>
       {!rows.length ? <p className="text-body-sm text-fg-tertiary">No executions yet.</p> : <ul className="divide-y divide-border">{rows.map((t) => <TradeRow key={t.id} t={t} />)}</ul>}
     </Card>
