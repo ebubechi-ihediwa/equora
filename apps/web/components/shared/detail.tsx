@@ -4,14 +4,14 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useId, useState } from 'react';
 import { cn } from '@/lib/utils';
 
-/** Ondo-style content card: 24px radius, hairline, 24px padding, 16px gap. Pass to <Card className>. */
-export const DETAIL_CARD = 'rounded-[24px] p-6 gap-4';
+/** Ondo-style content card: 8px radius (--radius-card), hairline, 24px padding, 16px gap. Pass to <Card className>. */
+export const DETAIL_CARD = 'rounded-card p-6 gap-4';
 /** Card heading: 24px / 500, slightly tight. Pass to <CardTitle className>. */
 export const DETAIL_TITLE = 'text-[24px] font-medium leading-[1.05] tracking-[-0.01em]';
 
 export function DetailCard({ title, children, className }: { title?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={cn('flex flex-col gap-4 rounded-[24px] bg-surface-card p-6 ring-1 ring-inset ring-border', className)}>
+    <section className={cn('flex flex-col gap-4 rounded-card bg-surface-card p-6 ring-1 ring-inset ring-border', className)}>
       {title && <h2 className={DETAIL_TITLE}>{title}</h2>}
       {children}
     </section>

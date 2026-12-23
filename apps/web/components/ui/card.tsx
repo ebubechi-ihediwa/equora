@@ -1,9 +1,9 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
-/** 12px radius, 20px padding, 1px border, no shadow (Design Language §7.2). */
+/** 8px radius (--radius-card, same as the landing page), 20px padding, 1px border, no shadow (Design Language §7.2). */
 export const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn('flex flex-col gap-4 rounded-lg border border-border bg-surface-card p-5', className)} {...props} />
+  <div ref={ref} className={cn('flex flex-col gap-4 rounded-card border border-border bg-surface-card p-5', className)} {...props} />
 ));
 Card.displayName = 'Card';
 

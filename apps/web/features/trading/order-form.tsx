@@ -42,7 +42,7 @@ export function OrderForm({ offeringId, ticker, refPrice }: { offeringId: string
   const flip = () => { setSide(side === 'BUY' ? 'SELL' : 'BUY'); setReview(false); };
 
   return (
-    <div className="rounded-[32px] bg-surface-card p-6 ring-1 ring-inset ring-border">
+    <div className="rounded-card bg-surface-card p-6 ring-1 ring-inset ring-border">
       <div role="tablist" aria-label="Order side" className="flex h-8 w-[115px] items-center gap-0.5 rounded-[4px] bg-surface-deep p-0.5">
         {(['BUY', 'SELL'] as const).map((v) => (
           <button key={v} type="button" role="tab" aria-selected={side === v} onClick={() => { setSide(v); setReview(false); }} className={`h-7 flex-1 rounded-[4px] text-[14px] font-medium transition-colors ${side === v ? 'bg-fg text-canvas' : 'text-fg-muted hover:text-fg'}`}>{v === 'BUY' ? 'Buy' : 'Sell'}</button>
@@ -50,13 +50,13 @@ export function OrderForm({ offeringId, ticker, refPrice }: { offeringId: string
       </div>
       <form className="mt-4" onSubmit={(e) => { e.preventDefault(); if (!ready) { w.open(); return; } if (okQty && okPrice && !over) setReview(true); }}>
         <div className="relative">
-          <div className={`${box} rounded-t-[16px]`}>
+          <div className={`${box} rounded-t-card`}>
             <div className="min-w-0 flex-1"><label htmlFor="o-price" className="text-[14px] font-medium text-fg-muted">Limit price</label>
               <input id="o-price" className={inputCls} inputMode="decimal" placeholder="0.00" disabled={!ready} aria-invalid={!!price && !okPrice} value={price} onChange={(e) => { setPrice(e.target.value.trim()); setReview(false); }} /></div>
             <span className={pill}>DUSD</span>
           </div>
           <button type="button" onClick={flip} aria-label={`Switch to ${side === 'BUY' ? 'sell' : 'buy'}`} className="absolute left-1/2 top-1/2 z-10 flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-pill border-[3px] border-surface-card bg-surface-raised text-fg"><ArrowDownUp className="size-4" aria-hidden /></button>
-          <div className={`${box} mt-0.5 rounded-b-[16px]`}>
+          <div className={`${box} mt-0.5 rounded-b-card`}>
             <div className="min-w-0 flex-1"><label htmlFor="o-qty" className="text-[14px] font-medium text-fg-muted">Quantity (shares)</label>
               <input id="o-qty" className={inputCls} inputMode="numeric" placeholder="0" disabled={!ready} aria-invalid={(!!qty && !okQty) || over} value={qty} onChange={(e) => { setQty(e.target.value.trim()); setReview(false); }} /></div>
             <span className={pill}>{ticker}</span>
@@ -71,7 +71,7 @@ export function OrderForm({ offeringId, ticker, refPrice }: { offeringId: string
         {!review ? (
           <button type="submit" disabled={ready && (!okQty || !okPrice || over)} className="mt-4 flex h-[52px] w-full items-center justify-center rounded-[8px] bg-fg text-[18px] font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-40">{ready ? 'Review order' : 'Connect wallet'}</button>
         ) : (
-          <div className="mt-4 space-y-3 rounded-[16px] bg-canvas p-4">
+          <div className="mt-4 space-y-3 rounded-card bg-canvas p-4">
             <p className="text-body-sm"><strong>{side === 'BUY' ? 'Buy' : 'Sell'} {shares(qty)} {ticker}</strong> at up to / at least <span className="num">{dusd(parseUnits(price, PAYMENT_DECIMALS))}</span> each. If it crosses the book it matches immediately, but <strong>a match is not a completed trade</strong> — both parties then sign settlement in their wallets.</p>
             <div className="flex gap-2"><Button type="button" variant="secondary" onClick={() => setReview(false)}>Edit</Button><Button type="button" className="flex-1" loading={isLoading} onClick={submit}>Confirm {side === 'BUY' ? 'buy' : 'sell'} order</Button></div>
           </div>

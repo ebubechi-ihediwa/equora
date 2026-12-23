@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 
 /** Listing building blocks (layout adapted from a measured reference: bordered card, link rows on a shared grid). */
 export function ListingCard({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={cn('overflow-hidden rounded-[16px] bg-surface-card ring-1 ring-inset ring-border', className)}>{children}</div>;
+  return <div className={cn('overflow-hidden rounded-card bg-surface-card ring-1 ring-inset ring-border', className)}>{children}</div>;
 }
 
 /** 40px circular avatar: remote logo when given, initials otherwise. */

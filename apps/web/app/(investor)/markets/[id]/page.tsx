@@ -53,7 +53,7 @@ export default function MarketPage() {
           <div className="self-start"><StatusPill tone={m.indicativePriceSource === 'LAST_SETTLED_TRADE' ? 'success' : 'neutral'}>{m.indicativePriceSource === 'LAST_SETTLED_TRADE' ? 'Last settled trade' : 'Offering price'}</StatusPill></div>
         </div>
 
-        <section className={`flex flex-col gap-5 rounded-[32px] p-6 ring-1 ring-inset ring-border ${tint}`} aria-label="Price">
+        <section className={`flex flex-col gap-5 rounded-card p-6 ring-1 ring-inset ring-border ${tint}`} aria-label="Price">
           <div>
             <p className="num text-[clamp(2.25rem,4vw,3rem)] font-medium leading-[1.05] tracking-[-0.03em]">{dusd(m.lastTradePrice ?? m.offeringPrice)}</p>
             <p className={`mt-1 flex items-center gap-1 font-mono text-[14px] ${tone === 'up' ? 'text-brand' : tone === 'down' ? 'text-danger-fg' : 'text-fg-muted'}`}>
@@ -83,7 +83,7 @@ export default function MarketPage() {
         {others.length > 0 && (
           <DetailCard title="Other markets">
             <ul className="grid gap-3 sm:grid-cols-2">{others.map((o) => (
-              <li key={o.offeringId}><Link href={`/markets/${o.offeringId}`} className="flex flex-col gap-1 rounded-[16px] bg-canvas p-4 transition-colors hover:bg-surface-raised"><span className="text-[21px] font-bold tracking-[-0.01em]">{o.company.name}</span><span className="num text-label text-fg-muted">{o.ticker} · {dusd(o.lastTradePrice ?? o.offeringPrice)}</span></Link></li>
+              <li key={o.offeringId}><Link href={`/markets/${o.offeringId}`} className="flex flex-col gap-1 rounded-card bg-canvas p-4 transition-colors hover:bg-surface-raised"><span className="text-[21px] font-bold tracking-[-0.01em]">{o.company.name}</span><span className="num text-label text-fg-muted">{o.ticker} · {dusd(o.lastTradePrice ?? o.offeringPrice)}</span></Link></li>
             ))}</ul>
             <p className="text-micro text-fg-muted">Demo assets on Stellar Testnet. Not investment advice.</p>
           </DetailCard>
