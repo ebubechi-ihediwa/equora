@@ -1,4 +1,4 @@
-import { Injectable, Logger, ServiceUnavailableException, UnprocessableEntityException } from '@nestjs/common';
+import { HttpException, Injectable, Logger, ServiceUnavailableException, UnprocessableEntityException } from '@nestjs/common';
 import { Address, Contract, Keypair, Operation, TransactionBuilder, authorizeEntry, buildAuthorizationEntryPreimage, hash, nativeToScVal, rpc, scValToNative, xdr, Transaction } from '@stellar/stellar-sdk';
 import { createHash } from 'node:crypto';
 import { AppConfig } from '../config/app-config.service.js';
@@ -60,8 +60,23 @@ export class StellarService {
   }
   get platformAddress(): string { return this.platformKeypair().publicKey(); }
 
+  /**
+   * Read-only RPC calls (account lookup, simulation) are safe to repeat, so one transient failure is retried once. A second failure becomes a clean 503
+   * instead of an unhandled 500: the RPC node occasionally answers "Account not found" for an account that exists.
+   */
+  private async rpcRead<T>(what: string, call: () => Promise<T>): Promise<T> {
+    for (let attempt = 0; ; attempt++) {
+      try { return await call(); } catch (e) {
+        if (e instanceof HttpException) throw e;
+        if (attempt === 0) { await new Promise((r) => setTimeout(r, 400)); continue; }
+        this.log.warn(`Stellar RPC ${what} failed: ${(e as Error).message}`);
+        throw new ServiceUnavailableException({ code: 'CHAIN_UNAVAILABLE', message: 'The Stellar network is temporarily unavailable. Try again shortly.' });
+      }
+    }
+  }
+
   private async build(source: string, contractId: string, method: string, args: xdr.ScVal[]): Promise<Transaction> {
-    const account = await this.server.getAccount(source);
+    const account = await this.rpcRead('account lookup', () => this.server.getAccount(source));
     return new TransactionBuilder(account, { fee: '1000000', networkPassphrase: this.passphrase })
       .addOperation(new Contract(contractId).call(method, ...args))
       .setTimeout(300)
@@ -71,7 +86,7 @@ export class StellarService {
   /** Read-only contract call via simulation. Chain state is the source of truth. */
   async read<T = unknown>(contractId: string, method: string, args: xdr.ScVal[] = []): Promise<T> {
     const tx = await this.build(this.platformAddress, contractId, method, args);
-    const sim = await this.server.simulateTransaction(tx);
+    const sim = await this.rpcRead('simulation', () => this.server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim)) {
       throw new UnprocessableEntityException({ code: 'CHAIN_READ_FAILED', message: `Contract read ${method} failed.`, details: sim.error });
     }
@@ -86,7 +101,7 @@ export class StellarService {
   /** Simulate + assemble an unsigned transaction for a user to sign. Simulation errors are surfaced, never hidden. */
   async prepareForUser(source: string, contractId: string, method: string, args: xdr.ScVal[]): Promise<{ xdr: string; hash: string }> {
     const tx = await this.build(source, contractId, method, args);
-    const sim = await this.server.simulateTransaction(tx);
+    const sim = await this.rpcRead('simulation', () => this.server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim)) {
       const m = /#(\d+)/.exec(sim.error);
       throw new UnprocessableEntityException({
@@ -119,7 +134,7 @@ export class StellarService {
   async platformInvoke(contractId: string, method: string, args: xdr.ScVal[]): Promise<{ hash: string; ledger: number }> {
     const kp = this.platformKeypair();
     const tx = await this.build(kp.publicKey(), contractId, method, args);
-    const sim = await this.server.simulateTransaction(tx);
+    const sim = await this.rpcRead('simulation', () => this.server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim)) {
       throw new UnprocessableEntityException({ code: 'SIMULATION_FAILED', message: `Platform call ${method} was rejected by the contract.` });
     }
@@ -153,7 +168,7 @@ export class StellarService {
   async prepareSettlement(p: SettleParams): Promise<{ entries: string[]; validUntil: number }> {
     if (!this.exchangeId) throw new ServiceUnavailableException({ code: 'EXCHANGE_NOT_CONFIGURED', message: 'The exchange contract is not configured.' });
     const tx = await this.build(this.platformAddress, this.exchangeId, 'settle_trade', this.settleArgs(p));
-    const sim = await this.server.simulateTransaction(tx);
+    const sim = await this.rpcRead('simulation', () => this.server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim)) {
       const m = /#(\d+)/.exec(sim.error);
       throw new UnprocessableEntityException({ code: 'SETTLEMENT_SIMULATION_FAILED', message: `The exchange contract rejected this settlement${m ? ` (code #${m[1]})` : ''}. A party may lack funds, shares or on-chain eligibility.` });
@@ -189,10 +204,10 @@ export class StellarService {
     }
     const base = await this.build(kp.publicKey(), this.exchangeId!, 'settle_trade', this.settleArgs(p));
     const baseOp = base.operations[0] as Operation.InvokeHostFunction;
-    const account = await this.server.getAccount(kp.publicKey());
+    const account = await this.rpcRead('account lookup', () => this.server.getAccount(kp.publicKey()));
     const tx = new TransactionBuilder(account, { fee: '1000000', networkPassphrase: this.passphrase })
       .addOperation(Operation.invokeHostFunction({ func: baseOp.func, auth: signed })).setTimeout(300).build();
-    const sim = await this.server.simulateTransaction(tx);
+    const sim = await this.rpcRead('simulation', () => this.server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim)) throw new UnprocessableEntityException({ code: 'SETTLEMENT_SIMULATION_FAILED', message: 'The settlement was rejected when assembling the final transaction.' });
     const prepared = rpc.assembleTransaction(tx, sim).build();
     prepared.sign(kp);

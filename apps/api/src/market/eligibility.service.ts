@@ -1,10 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service.js';
 import { StellarService } from '../stellar/stellar.service.js';
 
 /** Eligibility lives in the DB (admin decision) and is *enforced* on-chain by each equity token's allowlist. */
 @Injectable()
 export class EligibilityService {
+  private readonly log = new Logger(EligibilityService.name);
   constructor(private readonly prisma: PrismaService, private readonly stellar: StellarService) {}
 
   async isEligibleOnChain(tokenId: string, wallet: string): Promise<boolean> {
@@ -33,7 +34,9 @@ export class EligibilityService {
       for (const t of new Set(tokens.map((x) => x.tokenContractId!))) await this.syncToken(elig.userId, elig.walletAddress, t, eligible);
       await this.prisma.investorEligibility.update({ where: { id: elig.id }, data: { onChainSyncedAt: new Date() } });
       return true;
-    } catch {
+    } catch (e) {
+      // Not fatal: settlement and subscription sync the allowlist again. But the reason must not vanish.
+      this.log.warn(`Eligibility sync failed for ${elig.walletAddress}: ${(e as Error).message}`);
       return false;
     }
   }
