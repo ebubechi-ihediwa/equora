@@ -24,14 +24,26 @@ export function Contracts() {
   return (
     <div id="contracts" className="scroll-mt-20 bg-code-bg py-20 text-white">
       <Section label="Smart contracts">
-        <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr]">
+        <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:items-end">
           <div>
             <Eyebrow>For developers</Eyebrow>
-            <h2 className="text-balance text-[clamp(1.75rem,4vw,3.25rem)] font-medium leading-[1.04] tracking-[-0.045em]">Contracts you can <span className="text-brand">read.</span></h2>
+            <h2 className="text-balance text-[clamp(1.9rem,2.9vw,2.9rem)] font-medium leading-[1.08] tracking-[-0.035em]">Contracts you can <span className="text-brand">read.</span></h2>
             <p className="mt-4 max-w-md text-body text-fg-secondary">Three small Soroban contracts do the work that has to be trustworthy. The app around them is a convenience; the ledger is the record.</p>
-            <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-border pt-6">
-              {([[3, 'contracts'], [17, 'contract tests'], [0, 'admin keys on the exchange']] as const).map(([v, l]) => <div key={l}><dt className="num text-heading-l font-medium tracking-tight"><CountUp to={v} /></dt><dd className="text-label text-fg-muted">{l}</dd></div>)}
-            </dl>
+          </div>
+          <dl className="grid grid-cols-3 gap-4">
+            {([[3, 'contracts'], [17, 'contract tests'], [0, 'admin keys on the exchange']] as const).map(([v, l]) => <div key={l} className="border-l border-border pl-4"><dt className="num text-[clamp(2.5rem,4vw,3.75rem)] font-medium leading-none tracking-[-0.04em]"><CountUp to={v} /></dt><dd className="mt-2 text-label text-fg-muted">{l}</dd></div>)}
+          </dl>
+        </div>
+        <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
+          <div>
+            <ol className="mb-6 space-y-4">
+              {[['01', 'Your wallet', 'Buyer and seller each authorise the exact settlement.'], ['02', 'The exchange contract', 'Checks both approvals, then swaps both sides or neither.'], ['03', 'The ledger', 'Records the result; Equora only reports what it finds there.']].map(([n, t, d]) => <li key={n} className="flex gap-4"><span className="num text-label text-brand">{n}</span><div><p className="text-body font-medium">{t}</p><p className="text-body-sm text-fg-tertiary">{d}</p></div></li>)}
+            </ol>
+            <svg viewBox="0 0 420 150" className="w-full max-w-md" role="img" aria-label="Buyer and seller wallets converge on the exchange contract, which writes to the ledger.">
+              <g fill="none" stroke="var(--color-brand)" strokeWidth="1.4"><path d="M92 28 C170 28 170 75 232 75" /><path d="M92 122 C170 122 170 75 232 75" /><path d="M300 75 H330" strokeDasharray="3 4" /></g>
+              <g fill="rgb(255 255 255 / .08)" stroke="rgb(255 255 255 / .3)"><rect x="8" y="10" width="84" height="36" rx="8" /><rect x="8" y="104" width="84" height="36" rx="8" /><rect x="232" y="55" width="68" height="40" rx="8" /><rect x="330" y="55" width="82" height="40" rx="8" /></g>
+              <g fill="white" fontSize="11" textAnchor="middle"><text x="50" y="33">Buyer</text><text x="50" y="127">Seller</text><text x="266" y="79">Exchange</text><text x="371" y="79">Ledger</text></g>
+            </svg>
           </div>
           <div className="overflow-hidden rounded-lg bg-code-surface ring-1 ring-inset ring-border">
             <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
