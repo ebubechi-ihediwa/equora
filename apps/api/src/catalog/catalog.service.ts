@@ -5,7 +5,7 @@ import { fetchIssuerToml, type IssuerToml } from './toml.js';
 export interface CatalogAsset {
   code: string; issuer: string; homeDomain: string | null; holders: number; supply: string;
   authRequired: boolean; authRevocable: boolean; clawback: boolean; explorerUrl: string;
-  /** Logo of the real-world token that shares this code (CoinGecko). Says nothing about whether this issuer is that token's issuer. */
+  /** The issuer's own logo from a stellar.toml that lists this asset, else the logo of the real-world token sharing this code (CoinGecko), which says nothing about this issuer. */
   logo?: string | null;
 }
 export interface CatalogResult { source: 'horizon-testnet'; fetchedAt: string; items: CatalogAsset[] }
@@ -68,8 +68,9 @@ export class CatalogService {
           explorerUrl: `https://stellar.expert/explorer/testnet/asset/${a.asset_code}-${a.asset_issuer}`,
         };
       });
-    const logos = await this.logos();
-    for (const it of items) it.logo = logos.get(it.code.toUpperCase()) ?? null;
+    const [logos, tomls] = await Promise.all([this.logos(), Promise.all(items.map((it) => this.issuerToml(it.code, it.issuer, it.homeDomain)))]);
+    // The issuer's own token or organisation logo wins, but only when its stellar.toml lists this exact asset: a file that merely exists proves nothing. CoinGecko is the fallback.
+    items.forEach((it, i) => { const t = tomls[i]; it.logo = (t?.listsAsset ? (t.currency?.image ?? t.org?.logo) : null) ?? logos.get(it.code.toUpperCase()) ?? null; });
     const value: CatalogResult = { source: 'horizon-testnet', fetchedAt: new Date().toISOString(), items };
     this.cache = { at: Date.now(), value };
     this.log.log(`Catalog refreshed: ${items.length} assets`);
@@ -110,7 +111,7 @@ export class CatalogService {
         `/trade_aggregations?${pair}&start_time=${end - 180 * 86_400_000}&end_time=${end}&resolution=86400000&limit=200&order=asc`, { _embedded: { records: [] } }),
       get<{ _embedded: { records: { ledger_close_time: string; base_amount: string; counter_amount: string; price: { n: string; d: string } }[] } }>(`/trades?${pair}&limit=10&order=desc`, { _embedded: { records: [] } }),
     ]);
-    const [reference, issuerInfo] = await Promise.all([this.reference(code), this.issuerToml(code, issuer, rec)]);
+    const [reference, issuerInfo] = await Promise.all([this.reference(code), this.issuerToml(code, issuer, this.toAsset(rec).homeDomain)]);
     const value: CatalogDetail = {
       source: 'horizon-testnet', fetchedAt: new Date().toISOString(), asset: this.toAsset(rec), quote: 'XLM',
       candles: agg._embedded.records.map((c) => ({ t: Number(c.timestamp), open: c.open, high: c.high, low: c.low, close: c.close, volume: c.base_volume, trades: Number(c.trade_count) })),
@@ -125,8 +126,7 @@ export class CatalogService {
   private readonly tomls = new Map<string, { at: number; value: IssuerToml | null }>();
 
   /** The issuer's own stellar.toml, or null when there is no home domain, the file is missing or unsafe, or the host is down. Fail-soft: it only adds detail. */
-  private async issuerToml(code: string, issuer: string, rec: HorizonAsset): Promise<IssuerToml | null> {
-    const { homeDomain } = this.toAsset(rec);
+  private async issuerToml(code: string, issuer: string, homeDomain: string | null): Promise<IssuerToml | null> {
     if (!homeDomain) return null;
     const key = `${code}-${issuer}`, hit = this.tomls.get(key);
     if (hit && Date.now() - hit.at < 30 * 60_000) return hit.value;
