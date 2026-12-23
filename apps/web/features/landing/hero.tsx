@@ -23,6 +23,23 @@ function RiseLine({ words, className }: { words: string[]; className?: string })
   );
 }
 
+/** Braided ribbons: draw in once, then drift with scroll (parallax). Decorative. */
+function Ribbons({ scrollY }: { scrollY: ReturnType<typeof useScroll>['scrollYProgress'] }) {
+  const y = useTransform(scrollY, [0, 1], [0, 70]);
+  return (
+    <motion.svg aria-hidden style={{ y }} viewBox="0 0 1440 320" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-[12rem] h-56 w-full opacity-70 sm:bottom-[13rem] sm:h-72">
+      <defs>
+        <linearGradient id="rb1" x1="0" x2="1"><stop offset="0" stopColor="var(--color-brand)" stopOpacity="0" /><stop offset=".5" stopColor="var(--color-brand)" stopOpacity=".55" /><stop offset="1" stopColor="var(--color-accent)" stopOpacity=".55" /></linearGradient>
+        <linearGradient id="rb2" x1="1" x2="0"><stop offset="0" stopColor="var(--color-accent)" stopOpacity="0" /><stop offset=".5" stopColor="var(--color-accent-300)" stopOpacity=".4" /><stop offset="1" stopColor="var(--color-brand)" stopOpacity=".35" /></linearGradient>
+      </defs>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <motion.path key={i} d={`M-20 ${230 - i * 14} C 260 ${40 + i * 18}, 520 ${330 - i * 10}, 760 ${160 + i * 8} S 1220 ${20 + i * 22}, 1480 ${170 - i * 12}`} fill="none" stroke={i % 2 ? 'url(#rb2)' : 'url(#rb1)'} strokeWidth={22 - i * 3} strokeLinecap="round"
+          initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ duration: 1.8, delay: 0.3 + i * 0.12, ease: EASE }} />
+      ))}
+    </motion.svg>
+  );
+}
+
 const ASKS = [['13.00', '40'], ['12.50', '15']] as const;
 const BIDS = [['11.50', '25'], ['11.00', '60'], ['10.50', '120']] as const;
 const COMPANIES = [['ASTRA', '12.00', '+2.1%'], ['NOVA', '12.00', '+0.8%'], ['DEMO', '9.40', '-1.2%']] as const;
@@ -73,7 +90,8 @@ export function Hero() {
       <section ref={ref} className="relative overflow-hidden border-b border-border" aria-label="Introduction">
         <div aria-hidden className="pointer-events-none absolute inset-0 [background-image:radial-gradient(var(--color-border)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)] opacity-60" />
         <div aria-hidden className="pointer-events-none absolute -top-40 left-1/3 h-96 w-[48rem] -translate-x-1/2 rounded-full bg-brand/10 blur-[120px]" />
-                <motion.div style={{ y: textY, opacity: fade }} className="relative mx-auto grid max-w-[84rem] gap-10 px-[clamp(20px,3vw,40px)] pb-0 pt-12 sm:pt-16 ">
+        <Ribbons scrollY={scrollYProgress} />
+        <motion.div style={{ y: textY, opacity: fade }} className="relative mx-auto grid max-w-[84rem] gap-10 px-[clamp(20px,3vw,40px)] pb-0 pt-12 sm:pt-16 ">
           <motion.div variants={stagger} initial="hidden" animate="show" className="flex flex-col items-start">
             <motion.div variants={rise}>
               <Link href="#how" className="inline-flex h-[31px] items-center gap-3 whitespace-nowrap rounded-pill bg-surface-card px-3.5 text-[12.5px] font-medium text-fg-secondary ring-1 ring-inset ring-border transition-colors hover:text-fg">
