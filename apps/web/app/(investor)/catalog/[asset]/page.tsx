@@ -62,7 +62,7 @@ export default function CatalogAssetPage() {
         </DetailCard>
       </div>
 
-      {data.issuer && <IssuerCard t={data.issuer} code={a.code} />}
+      {data.issuer && <IssuerCard t={data.issuer} code={a.code} company={data.company} />}
       {data.reference && <ReferenceCard r={data.reference} code={a.code} />}
 
       <DetailCard title="Recent trades">

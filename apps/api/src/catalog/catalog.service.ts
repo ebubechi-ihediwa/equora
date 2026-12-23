@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { sameSite } from './site.js';
+import { findCompany, type CompanyInfo } from './wikidata.js';
 import { fetchIssuerToml, type IssuerToml } from './toml.js';
 
 export interface CatalogAsset {
@@ -15,7 +16,7 @@ const WATCHED_CODES = ['USDC', 'USDT', 'RLUSD', 'PYUSD', 'AQUA', 'EURC', 'USDY',
 
 export interface CatalogCandle { t: number; open: string; high: string; low: string; close: string; volume: string; trades: number }
 export interface CatalogTrade { time: string; price: string; amount: string; counterAmount: string }
-export interface CatalogDetail { source: 'horizon-testnet'; fetchedAt: string; asset: CatalogAsset; quote: 'XLM'; candles: CatalogCandle[]; recent: CatalogTrade[]; reference: CatalogReference | null; issuer: IssuerToml | null }
+export interface CatalogDetail { source: 'horizon-testnet'; fetchedAt: string; asset: CatalogAsset; quote: 'XLM'; candles: CatalogCandle[]; recent: CatalogTrade[]; reference: CatalogReference | null; issuer: IssuerToml | null; company: CompanyInfo | null }
 
 export interface CatalogReference {
   source: 'coingecko'; /** curated: a vetted code-to-coin mapping. domain: same symbol and the coin's homepage is the site the issuer proved it controls. */ match: 'curated' | 'domain'; fetchedAt: string; id: string; name: string; symbol: string; image: string | null; description: string | null;
@@ -114,12 +115,13 @@ export class CatalogService {
     ]);
     const homeDomain = this.toAsset(rec).homeDomain;
     const issuerInfo = await this.issuerToml(code, issuer, homeDomain);
-    const reference = await this.reference(code, issuerInfo?.listsAsset ? homeDomain : null);
+    const verified = issuerInfo?.listsAsset ? homeDomain : null;
+    const [reference, company] = await Promise.all([this.reference(code, verified), this.company(verified, issuerInfo?.org?.url ?? null)]);
     const value: CatalogDetail = {
       source: 'horizon-testnet', fetchedAt: new Date().toISOString(), asset: this.toAsset(rec), quote: 'XLM',
       candles: agg._embedded.records.map((c) => ({ t: Number(c.timestamp), open: c.open, high: c.high, low: c.low, close: c.close, volume: c.base_volume, trades: Number(c.trade_count) })),
       recent: trades._embedded.records.map((t) => ({ time: t.ledger_close_time, price: (Number(t.price.n) / Number(t.price.d)).toPrecision(7), amount: t.base_amount, counterAmount: t.counter_amount })),
-      reference, issuer: issuerInfo,
+      reference, issuer: issuerInfo, company,
     };
     this.details.set(key, { at: Date.now(), value });
     if (this.details.size > 200) this.details.delete(this.details.keys().next().value as string);
@@ -152,6 +154,22 @@ export class CatalogService {
       for (const [code, id] of Object.entries(REFERENCE_IDS)) { const img = rows.find((r) => r.id === id)?.image; if (img) out.set(code, img); }
     } catch (e) { this.log.warn(`CoinGecko logos unavailable: ${(e as Error).message}`); }
     return out;
+  }
+
+  private readonly companies = new Map<string, { at: number; value: CompanyInfo | null }>();
+
+  /** Wikidata facts for the company behind a domain the issuer proved it controls. Null when unproven, ambiguous, unknown or unavailable. */
+  private async company(verifiedDomain: string | null, orgUrl: string | null): Promise<CompanyInfo | null> {
+    if (!verifiedDomain) return null;
+    const hit = this.companies.get(verifiedDomain);
+    if (hit && Date.now() - hit.at < 24 * 3_600_000) return hit.value;
+    const hosts = [verifiedDomain];
+    try { const h = orgUrl ? new URL(orgUrl).hostname : null; if (h && sameSite(orgUrl, verifiedDomain)) hosts.push(h); } catch { /* ignore a malformed org URL */ }
+    let value: CompanyInfo | null;
+    try { value = await findCompany(hosts); } catch (e) { this.log.warn(`Wikidata lookup failed for ${verifiedDomain}: ${(e as Error).message}`); return hit?.value ?? null; }
+    this.companies.set(verifiedDomain, { at: Date.now(), value });
+    if (this.companies.size > 200) this.companies.delete(this.companies.keys().next().value as string);
+    return value;
   }
 
   private readonly refs = new Map<string, { at: number; value: CatalogReference | null }>();

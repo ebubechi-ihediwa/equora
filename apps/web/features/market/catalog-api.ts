@@ -17,7 +17,11 @@ export interface IssuerToml {
   org: { name: string | null; description: string | null; url: string | null; logo: string | null; github: string | null; twitter: string | null } | null;
   currency: { name: string | null; description: string | null; image: string | null; anchorAssetType: string | null; anchorAsset: string | null; isAssetAnchored: boolean | null; conditions: string | null } | null;
 }
-export interface CatalogDetail { source: 'horizon-testnet'; fetchedAt: string; asset: CatalogAsset; quote: 'XLM'; candles: CatalogCandle[]; recent: CatalogTrade[]; reference: CatalogReference | null; issuer: IssuerToml | null }
+export interface CompanyInfo {
+  source: 'wikidata'; fetchedAt: string; id: string; url: string; name: string; description: string | null; website: string | null;
+  foundedYear: string | null; headquarters: string | null; country: string | null; industries: string[]; employees: string | null; wikipedia: string | null;
+}
+export interface CatalogDetail { source: 'horizon-testnet'; fetchedAt: string; asset: CatalogAsset; quote: 'XLM'; candles: CatalogCandle[]; recent: CatalogTrade[]; reference: CatalogReference | null; issuer: IssuerToml | null; company: CompanyInfo | null }
 
 export const catalogApi = api.injectEndpoints({
   endpoints: (b) => ({ catalogAssets: b.query<CatalogResult, void>({ query: () => '/catalog/assets' }),
