@@ -23,28 +23,6 @@ function RiseLine({ words, className }: { words: string[]; className?: string })
   );
 }
 
-/** One ribbon outline. `k` shifts the control points so two phases of the same ribbon can morph into each other. */
-const ribbon = (i: number, k: number) => `M-20 ${230 - i * 14} C ${260 + k * 60} ${40 + i * 18 + k * 70}, ${520 - k * 70} ${330 - i * 10 - k * 80}, 760 ${160 + i * 8 + k * 30} S ${1220 + k * 50} ${20 + i * 22 - k * 50}, 1480 ${170 - i * 12 + k * 20}`;
-
-/** Braided ribbons: draw in once, then flow continuously (a slow morph) and drift with scroll. Decorative. */
-function Ribbons({ scrollY }: { scrollY: ReturnType<typeof useScroll>['scrollYProgress'] }) {
-  const still = useReducedMotion();
-  const y = useTransform(scrollY, [0, 1], [0, 70]);
-  return (
-    <motion.svg aria-hidden style={{ y }} viewBox="0 0 1440 320" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-[12rem] h-56 w-full opacity-70 sm:bottom-[13rem] sm:h-72">
-      <defs>
-        <linearGradient id="rb1" x1="0" x2="1"><stop offset="0" stopColor="var(--color-brand)" stopOpacity="0" /><stop offset=".5" stopColor="var(--color-brand)" stopOpacity=".55" /><stop offset="1" stopColor="var(--color-accent)" stopOpacity=".55" /></linearGradient>
-        <linearGradient id="rb2" x1="1" x2="0"><stop offset="0" stopColor="var(--color-accent)" stopOpacity="0" /><stop offset=".5" stopColor="var(--color-accent-300)" stopOpacity=".4" /><stop offset="1" stopColor="var(--color-brand)" stopOpacity=".35" /></linearGradient>
-      </defs>
-      {[0, 1, 2, 3, 4].map((i) => (
-        <motion.path key={i} d={ribbon(i, 0)} fill="none" stroke={i % 2 ? 'url(#rb2)' : 'url(#rb1)'} strokeWidth={22 - i * 3} strokeLinecap="round"
-          initial={{ pathLength: 0, opacity: 0 }} animate={still ? { pathLength: 1, opacity: 1 } : { pathLength: 1, opacity: 1, d: [ribbon(i, 0), ribbon(i, 1), ribbon(i, -0.6), ribbon(i, 0)] }}
-          transition={{ pathLength: { duration: 1.8, delay: 0.3 + i * 0.12, ease: EASE }, opacity: { duration: 1.2, delay: 0.3 + i * 0.12 }, d: { duration: 9 + i * 1.7, delay: 1.2, ease: 'easeInOut', repeat: Infinity } }} />
-      ))}
-    </motion.svg>
-  );
-}
-
 const ASKS = [['13.00', '40'], ['12.50', '15']] as const;
 const BIDS = [['11.50', '25'], ['11.00', '60'], ['10.50', '120']] as const;
 const COMPANIES = [['ASTRA', '12.00', '+2.1%'], ['NOVA', '12.00', '+0.8%'], ['DEMO', '9.40', '-1.2%']] as const;
@@ -53,7 +31,7 @@ const COMPANIES = [['ASTRA', '12.00', '+2.1%'], ['NOVA', '12.00', '+0.8%'], ['DE
 function ProductWindow() {
   return (
     <motion.div initial={{ opacity: 0, y: 48 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.55, ease: EASE }}
-      className="relative mx-auto mt-10 w-full max-w-[72rem] overflow-hidden rounded-t-[14px] bg-surface-card shadow-[0_-30px_90px_-30px_rgb(167_252_0/.25)] ring-1 ring-inset ring-border [mask-image:linear-gradient(to_bottom,black_72%,transparent)]"
+      className="relative mx-auto mt-8 max-h-[15rem] w-full max-w-[72rem] overflow-hidden md:mt-10 md:max-h-none rounded-t-[14px] bg-surface-card shadow-[0_-30px_90px_-30px_rgb(167_252_0/.25)] ring-1 ring-inset ring-border [mask-image:linear-gradient(to_bottom,black_72%,transparent)]"
       role="img" aria-label="Illustration of the Equora markets screen with a company list, price chart and order book. Not live data.">
       {/* Safari-style browser chrome (Magic UI "Safari" mockup pattern) */}
       <div className="grid grid-cols-[auto_1fr_auto] items-center gap-4 border-b border-border bg-surface-raised px-4 py-2.5">
@@ -99,7 +77,6 @@ export function Hero() {
       <section ref={ref} className="relative overflow-hidden border-b border-border" aria-label="Introduction">
         <div aria-hidden className="pointer-events-none absolute inset-0 [background-image:radial-gradient(var(--color-border)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)] opacity-60" />
         <div aria-hidden className="pointer-events-none absolute -top-40 left-1/3 h-96 w-[48rem] -translate-x-1/2 rounded-full bg-brand/10 blur-[120px]" />
-        <Ribbons scrollY={scrollYProgress} />
         <motion.div style={{ y: textY, opacity: fade }} className="relative mx-auto grid max-w-[84rem] gap-10 px-[clamp(20px,3vw,40px)] pb-0 pt-12 sm:pt-16 ">
           <motion.div variants={stagger} initial="hidden" animate="show" className="flex flex-col items-start">
             <motion.div variants={rise}>
