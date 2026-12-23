@@ -103,6 +103,7 @@ export class StellarService {
     const tx = await this.build(source, contractId, method, args);
     const sim = await this.rpcRead('simulation', () => this.server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim)) {
+      this.log.warn(`simulation failed for ${method} on ${contractId}: ${sim.error}`);
       const m = /#(\d+)/.exec(sim.error);
       throw new UnprocessableEntityException({
         code: 'SIMULATION_FAILED',
@@ -170,6 +171,7 @@ export class StellarService {
     const tx = await this.build(this.platformAddress, this.exchangeId, 'settle_trade', this.settleArgs(p));
     const sim = await this.rpcRead('simulation', () => this.server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim)) {
+      this.log.warn(`settlement preparation simulation failed for trade ${p.tradeId}: ${sim.error}`);
       const m = /#(\d+)/.exec(sim.error);
       throw new UnprocessableEntityException({ code: 'SETTLEMENT_SIMULATION_FAILED', message: `The exchange contract rejected this settlement${m ? ` (code #${m[1]})` : ''}. A party may lack funds, shares or on-chain eligibility.` });
     }
@@ -208,7 +210,10 @@ export class StellarService {
     const tx = new TransactionBuilder(account, { fee: '1000000', networkPassphrase: this.passphrase })
       .addOperation(Operation.invokeHostFunction({ func: baseOp.func, auth: signed })).setTimeout(300).build();
     const sim = await this.rpcRead('simulation', () => this.server.simulateTransaction(tx));
-    if (rpc.Api.isSimulationError(sim)) throw new UnprocessableEntityException({ code: 'SETTLEMENT_SIMULATION_FAILED', message: 'The settlement was rejected when assembling the final transaction.' });
+    if (rpc.Api.isSimulationError(sim)) {
+      this.log.warn(`final settlement simulation failed for trade ${p.tradeId}: ${sim.error}`);
+      throw new UnprocessableEntityException({ code: 'SETTLEMENT_SIMULATION_FAILED', message: 'The settlement was rejected when assembling the final transaction.' });
+    }
     const prepared = rpc.assembleTransaction(tx, sim).build();
     prepared.sign(kp);
     const sent = await this.server.sendTransaction(prepared);
