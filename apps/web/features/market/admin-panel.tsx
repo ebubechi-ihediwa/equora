@@ -26,12 +26,14 @@ function ActivateRow({ id }: { id: string }) {
 }
 
 export function AdminPanel() {
-  const { data: companies } = useAdminCompaniesQuery('PENDING_REVIEW');
-  const { data: allOfferings } = useAdminOfferingsQuery();
-  const { data: elig } = useAdminEligibilityQuery();
+  const { data: companies, refetch: refetchCompanies } = useAdminCompaniesQuery('PENDING_REVIEW');
+  const { data: allOfferings, refetch: refetchOfferings } = useAdminOfferingsQuery();
+  const { data: elig, refetch: refetchElig } = useAdminEligibilityQuery();
   const [reviewCompany] = useReviewCompanyMutation(); const [reviewOffering] = useReviewOfferingMutation(); const [reviewElig] = useReviewEligibilityMutation();
   const pendingOff = allOfferings?.filter((o) => ['PENDING_REVIEW', 'APPROVED'].includes(o.status));
-  const done = (m: string) => () => toast.success(m);
+  // Tag invalidation should refresh these lists; refetching explicitly as well means a review never leaves a stale list on screen.
+  const refresh = () => { void refetchCompanies(); void refetchOfferings(); void refetchElig(); };
+  const done = (m: string) => () => { toast.success(m); refresh(); };
   const fail = (e: unknown) => toast.error(msg(e));
 
   return (
@@ -63,7 +65,7 @@ export function AdminPanel() {
       <TabsContent value="eligibility" className="space-y-3">
         {!elig?.length ? <EmptyState title="No requests" description="Investor eligibility requests appear here." /> : elig.map((e) => (
           <Card key={e.id}><div className="flex items-start justify-between gap-3"><div><CardTitle>{e.user?.displayName ?? 'Investor'}</CardTitle><p className="num break-all text-label text-fg-muted">{e.walletAddress}</p></div><StatusBadge status={e.eligibilityStatus} /></div>
-            <div className="flex gap-2">{e.eligibilityStatus !== 'APPROVED' && <Button size="sm" onClick={() => reviewElig({ id: e.id, decision: 'APPROVE' }).unwrap().then((r) => toast.success(r.onChainSynced ? 'Approved and synced on-chain' : 'Approved; on-chain sync will complete at subscription')).catch(fail)}>Approve</Button>}
+            <div className="flex gap-2">{e.eligibilityStatus !== 'APPROVED' && <Button size="sm" onClick={() => reviewElig({ id: e.id, decision: 'APPROVE' }).unwrap().then((r) => { toast.success(r.onChainSynced ? 'Approved and synced on-chain' : 'Approved; on-chain sync will complete at subscription'); refresh(); }).catch(fail)}>Approve</Button>}
               {e.eligibilityStatus === 'APPROVED' ? <Button size="sm" variant="secondary" onClick={() => reviewElig({ id: e.id, decision: 'SUSPEND', reason: 'Suspended by admin' }).unwrap().then(done('Suspended')).catch(fail)}>Suspend</Button>
                 : e.eligibilityStatus === 'PENDING' && <Button size="sm" variant="secondary" onClick={() => reviewElig({ id: e.id, decision: 'REJECT', reason: 'Rejected by admin' }).unwrap().then(done('Rejected')).catch(fail)}>Reject</Button>}</div></Card>
         ))}
