@@ -46,6 +46,9 @@ const demo = [
     description: 'Fictional demo company developing modular energy and data infrastructure. Not a real business; shares are demo tokens with no value.' },
   { slug: 'vertex-ai', name: 'Vertex AI', sector: 'Artificial Intelligence', stage: 'Series B', founded: 2020, valuation: 150_000_000n, ticker: 'VERT', price: 15n * U, total: 200_000n, min: 20n, max: 10_000n, bps: 200,
     description: 'Fictional demo company building decision-support models for logistics. Not a real business; shares are demo tokens with no value.' },
+  // A demo copy of a commodity-backed token, modelled on the gold gram token that mintx.co issues on Stellar mainnet. Not that token and not backed by anything.
+  { slug: 'demo-gold-gram', name: 'Demo Gold Gram', sector: 'Commodities', stage: 'Demo asset', founded: null, valuation: 10_000_000n, ticker: 'DGOLD', price: 100n * U, total: 100_000n, min: 1n, max: 10_000n, bps: 10_000,
+    description: 'Demo token that stands in for one gram of gold, modelled on the commodity-backed gold token mintx.co issues on Stellar mainnet. It is not that token, is not backed by any gold, is not redeemable, and has no value.' },
 ];
 const now = new Date(), end = new Date(now.getTime() + 365 * 86_400_000);
 for (const d of demo) {
