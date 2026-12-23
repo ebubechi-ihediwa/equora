@@ -1,5 +1,5 @@
 'use client';
-import { ArrowRight, CandlestickChart, ScrollText, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CandlestickChart, ChevronLeft, ChevronRight, Copy, Lock, PanelLeft, RotateCw, ScrollText, Share, ShieldCheck } from 'lucide-react';
 import { motion, MotionConfig, useScroll, useTransform, type Variants } from 'motion/react';
 import Link from 'next/link';
 import { useRef } from 'react';
@@ -50,12 +50,16 @@ function ProductWindow() {
     <motion.div initial={{ opacity: 0, y: 48 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.55, ease: EASE }}
       className="relative mx-auto mt-10 w-full max-w-[72rem] overflow-hidden rounded-t-[14px] bg-surface-card shadow-[0_-30px_90px_-30px_rgb(167_252_0/.25)] ring-1 ring-inset ring-border [mask-image:linear-gradient(to_bottom,black_72%,transparent)]"
       role="img" aria-label="Illustration of the Equora markets screen with a company list, price chart and order book. Not live data.">
-      <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-        <span aria-hidden className="flex gap-1.5"><i className="size-2.5 rounded-pill bg-border" /><i className="size-2.5 rounded-pill bg-border" /><i className="size-2.5 rounded-pill bg-border" /></span>
-        <span className="rounded-sm bg-surface-raised px-2.5 py-1 text-label text-fg">Markets</span>
-        <span className="text-label text-fg-muted">Portfolio</span><span className="text-label text-fg-muted">Orders</span>
-        <span className="ml-auto rounded-pill bg-surface-deep px-2.5 py-1 text-micro text-fg-muted ring-1 ring-inset ring-border">Illustrative</span>
+      {/* Safari-style browser chrome (Magic UI "Safari" mockup pattern) */}
+      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-4 border-b border-border bg-surface-raised px-4 py-2.5">
+        <div className="flex items-center gap-4">
+          <span aria-hidden className="flex gap-2"><i className="size-3 rounded-pill bg-danger" /><i className="size-3 rounded-pill bg-orange" /><i className="size-3 rounded-pill bg-brand" /></span>
+          <span aria-hidden className="hidden items-center gap-2 text-fg-muted sm:flex"><PanelLeft className="size-4" /><ChevronLeft className="size-4" /><ChevronRight className="size-4" /></span>
+        </div>
+        <div className="mx-auto flex h-8 w-full max-w-md items-center justify-center gap-2 rounded-[8px] bg-surface-deep text-label text-fg-secondary ring-1 ring-inset ring-border"><Lock className="size-3 text-fg-muted" aria-hidden />equora.app/markets<RotateCw className="ml-auto mr-3 size-3 text-fg-muted" aria-hidden /></div>
+        <div className="flex items-center gap-3 text-fg-muted"><span className="rounded-pill bg-surface-deep px-2.5 py-1 text-micro ring-1 ring-inset ring-border">Illustrative</span><Share className="hidden size-4 sm:block" aria-hidden /><Copy className="hidden size-4 sm:block" aria-hidden /></div>
       </div>
+      <div className="flex gap-5 border-b border-border px-5 py-2.5 text-label text-fg-muted"><span className="text-fg">Markets</span><span>Portfolio</span><span>Orders</span></div>
       <div className="grid gap-px bg-border md:grid-cols-[1fr_2fr_1fr]">
         <div className="bg-surface-card p-5">
           <p className="text-label text-fg-muted">Companies</p>
