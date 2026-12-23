@@ -1,4 +1,5 @@
 'use client';
+import { assetWordsFor } from '@equora/shared';
 import { Droplets } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -18,10 +19,11 @@ export function BalanceHero({ data, loading }: { data: PortfolioDto | undefined;
   const w = useWallet();
   const [faucet, { isLoading }] = useFaucetMutation();
   const { cash, value, total, held } = sums(data);
+  const words = assetWordsFor(data?.holdings.map((h) => h.company.assetClass) ?? []);
   const cells: [string, string, string][] = [
     ['Cash', dusd(cash), 'DUSD in your wallet'],
-    ['Shares', held ? dusd(value) : '—', 'At offering price'],
-    ['Companies held', String(held), held === 1 ? 'company' : 'companies'],
+    [words.units.charAt(0).toUpperCase() + words.units.slice(1), held ? dusd(value) : '—', 'At offering price'],
+    [`${words.entities} held`, String(held), held === 1 ? words.entity.toLowerCase() : words.entities.toLowerCase()],
   ];
   return (
     <section data-tour="balance" aria-label="Balance" className="rounded-card bg-surface-card p-6 ring-1 ring-inset ring-border">
@@ -29,7 +31,7 @@ export function BalanceHero({ data, loading }: { data: PortfolioDto | undefined;
         <div>
           <p className="text-body-sm text-fg-muted">Total balance</p>
           <p className="num mt-1 text-[clamp(2.25rem,4.5vw,3.25rem)] font-medium leading-none tracking-[-0.03em]" aria-live="polite">{loading ? '—' : dusd(total)}</p>
-          <p className="mt-2 text-label text-fg-tertiary">Read from the Stellar ledger. Shares are valued at their offering price, not a market price.</p>
+          <p className="mt-2 text-label text-fg-tertiary">Read from the Stellar ledger. Holdings are valued at their offering price, not a market price.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button loading={isLoading} disabled={!w.isVerified} title={w.isVerified ? undefined : 'Connect and verify a wallet first'}

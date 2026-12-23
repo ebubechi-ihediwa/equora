@@ -31,7 +31,7 @@ export class PortfolioController {
           update: { balance }, create: { walletAddress: w.publicKey, tokenContractId: o.tokenContractId!, balance },
         });
         holdings.push({
-          walletAddress: w.publicKey, tokenContractId: o.tokenContractId, offeringId: o.id, ticker: o.ticker, company: { name: o.company.name, slug: o.company.slug },
+          walletAddress: w.publicKey, tokenContractId: o.tokenContractId, offeringId: o.id, ticker: o.ticker, company: { name: o.company.name, slug: o.company.slug, assetClass: o.company.assetClass },
           balance, referencePrice: o.pricePerShare, referenceValue: totalCost(balance, o.pricePerShare),
         });
       }

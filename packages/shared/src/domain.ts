@@ -66,3 +66,13 @@ const WORDS: Record<AssetClass, AssetWords> = {
 };
 /** Anything that is not recognised reads as equity, the original and default meaning. */
 export const assetWords = (c: string | null | undefined): AssetWords => WORDS[c === 'COMMODITY' ? 'COMMODITY' : 'EQUITY'];
+
+const MIXED: AssetWords = {
+  entity: 'Asset', entities: 'Assets', unit: 'unit', units: 'units', priceLabel: 'Price / unit', offered: 'Supply offered', offerings: 'Offerings', tokenKind: 'Token',
+  valuation: 'Value', showStage: false, showFounded: false, aboutFacts: 'Facts', demoNote: 'These are demo tokens with no monetary value.',
+};
+/** One set of words for a list that may mix classes: a single class keeps its own words, a mix gets neutral ones, and an empty list reads as equity. */
+export const assetWordsFor = (classes: (string | null | undefined)[]): AssetWords => {
+  const kinds = new Set(classes.map((c) => (c === 'COMMODITY' ? 'COMMODITY' : 'EQUITY')));
+  return kinds.size === 0 ? assetWords('EQUITY') : kinds.size === 1 ? assetWords([...kinds][0]) : MIXED;
+};

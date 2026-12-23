@@ -1,4 +1,5 @@
 'use client';
+import { assetWordsFor } from '@equora/shared';
 import Link from 'next/link';
 import { StatusBadge } from '@/components/ui/badge';
 import { Avatar } from '@/components/shared/listing';
@@ -15,7 +16,7 @@ export function Holdings({ data }: { data: PortfolioDto | undefined }) {
     <section aria-label="Your holdings" className={card}>
       <div className="flex items-center justify-between"><h2 className={head}>Your holdings</h2><Link href="/portfolio" className="text-label text-brand hover:underline">Portfolio</Link></div>
       {rows.length === 0 ? (
-        <div className="mt-4 rounded-card border border-dashed border-border p-6 text-center"><p className="text-body font-medium">No shares yet</p><p className="mt-1 text-body-sm text-fg-tertiary">Subscribe to an open offering and your shares appear here.</p><Link href="/discover" className="mt-3 inline-block text-body-sm font-medium text-brand hover:underline">Explore offerings</Link></div>
+        <div className="mt-4 rounded-card border border-dashed border-border p-6 text-center"><p className="text-body font-medium">No holdings yet</p><p className="mt-1 text-body-sm text-fg-tertiary">Subscribe to an open offering and your tokens appear here.</p><Link href="/discover" className="mt-3 inline-block text-body-sm font-medium text-brand hover:underline">Explore offerings</Link></div>
       ) : (
         <ul className="mt-4 divide-y divide-border">
           {rows.map((h) => (
@@ -23,7 +24,7 @@ export function Holdings({ data }: { data: PortfolioDto | undefined }) {
               <Link href={`/markets/${h.offeringId}`} className="flex items-center gap-3 py-3 transition-colors hover:bg-surface-raised/50">
                 <Avatar name={h.company.name} />
                 <div className="min-w-0 flex-1"><p className="truncate text-body font-medium">{h.company.name}</p><p className="num text-label text-fg-muted">{h.ticker}</p></div>
-                <div className="text-right"><p className="num text-body font-medium">{dusd(h.referenceValue)}</p><p className="num text-label text-fg-muted">{shares(h.balance)} shares</p></div>
+                <div className="text-right"><p className="num text-body font-medium">{dusd(h.referenceValue)}</p><p className="num text-label text-fg-muted">{shares(h.balance)} {assetWordsFor([h.company.assetClass]).units}</p></div>
               </Link>
             </li>
           ))}

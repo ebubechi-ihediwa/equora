@@ -21,7 +21,7 @@ export interface EligibilityDto { id: string; walletAddress: string; eligibility
 export interface PortfolioDto {
   source: 'chain'; disclosure: string; paymentDecimals: number;
   funds: { walletAddress: string; dusd: string }[];
-  holdings: { walletAddress: string; tokenContractId: string; offeringId: string; ticker: string; company: { name: string; slug: string }; balance: string; referencePrice: string; referenceValue: string }[];
+  holdings: { walletAddress: string; tokenContractId: string; offeringId: string; ticker: string; company: { name: string; slug: string; assetClass?: string }; balance: string; referencePrice: string; referenceValue: string }[];
 }
 type ReviewBody = { id: string; decision: 'APPROVE' | 'REJECT'; note?: string };
 
