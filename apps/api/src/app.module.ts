@@ -12,6 +12,7 @@ import { RolesGuard } from './common/guards/roles.guard.js';
 import { ResponseEnvelopeInterceptor } from './common/interceptors/response-envelope.interceptor.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { CatalogModule } from './catalog/catalog.module.js';
 import { CompaniesModule } from './companies/companies.module.js';
 import { HealthModule } from './health/health.module.js';
 import { InvestorsModule } from './investors/investors.module.js';
@@ -49,7 +50,7 @@ import { WalletsModule } from './wallets/wallets.module.js';
       useFactory: (config: AppConfig) => ({ throttlers: [{ name: 'default', ttl: 60_000, limit: 120 }], skipIf: () => !config.get('RATE_LIMIT_ENABLED') }),
     }),
     DatabaseModule, AuditModule, StellarModule, AuthModule, UsersModule, WalletsModule,
-    CompaniesModule, OfferingsModule, InvestorsModule, TransactionsModule, NotificationsModule, MarketModule, ExchangeModule, HealthModule,
+    CompaniesModule, CatalogModule, OfferingsModule, InvestorsModule, TransactionsModule, NotificationsModule, MarketModule, ExchangeModule, HealthModule,
   ],
   providers: [
     // Order matters: rate-limit first, then authenticate, then authorise by role.
