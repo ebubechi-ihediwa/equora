@@ -22,12 +22,13 @@ export function TestnetCatalog() {
             <ul className="divide-y divide-border">
               {data.items.map((a) => (
                 <li key={`${a.code}-${a.issuer}`} className="relative flex flex-wrap items-center gap-3 py-3 transition-colors hover:bg-surface-raised/40">
-                  <LogoTile size="sm" name={a.code} />
+                  <LogoTile size="sm" name={a.code} src={a.logo} />
                   <div className="min-w-0 flex-1">
                     <Link href={`/catalog/${a.code}-${a.issuer}`} className="num inline-flex items-center gap-1 text-body font-medium after:absolute after:inset-0 hover:text-brand">{a.code}<ChevronRight className="size-3.5 text-fg-muted" aria-hidden /></Link>
                     <p className="num truncate text-label text-fg-muted">{a.homeDomain ?? 'No home domain'} · issuer {short(a.issuer)}</p>
                   </div>
                   <div className="hidden gap-1.5 sm:flex">
+                    {a.logo && !a.homeDomain && <span title="The logo is that of the real-world token with this code. This issuer has no verified home domain."><StatusPill>Unverified issuer</StatusPill></span>}
                     {a.authRequired && <StatusPill tone="warning">Permissioned</StatusPill>}
                     {a.clawback && <StatusPill>Clawback</StatusPill>}
                   </div>

@@ -2,7 +2,7 @@ import { api } from '@/store/api';
 
 export interface CatalogAsset {
   code: string; issuer: string; homeDomain: string | null; holders: number; supply: string;
-  authRequired: boolean; authRevocable: boolean; clawback: boolean; explorerUrl: string;
+  authRequired: boolean; authRevocable: boolean; clawback: boolean; explorerUrl: string; logo?: string | null;
 }
 export interface CatalogResult { source: 'horizon-testnet'; fetchedAt: string; items: CatalogAsset[] }
 

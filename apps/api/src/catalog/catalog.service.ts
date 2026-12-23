@@ -4,6 +4,8 @@ import { ConfigService } from '@nestjs/config';
 export interface CatalogAsset {
   code: string; issuer: string; homeDomain: string | null; holders: number; supply: string;
   authRequired: boolean; authRevocable: boolean; clawback: boolean; explorerUrl: string;
+  /** Logo of the real-world token that shares this code (CoinGecko). Says nothing about whether this issuer is that token's issuer. */
+  logo?: string | null;
 }
 export interface CatalogResult { source: 'horizon-testnet'; fetchedAt: string; items: CatalogAsset[] }
 
@@ -65,6 +67,8 @@ export class CatalogService {
           explorerUrl: `https://stellar.expert/explorer/testnet/asset/${a.asset_code}-${a.asset_issuer}`,
         };
       });
+    const logos = await this.logos();
+    for (const it of items) it.logo = logos.get(it.code.toUpperCase()) ?? null;
     const value: CatalogResult = { source: 'horizon-testnet', fetchedAt: new Date().toISOString(), items };
     this.cache = { at: Date.now(), value };
     this.log.log(`Catalog refreshed: ${items.length} assets`);
@@ -115,6 +119,20 @@ export class CatalogService {
     this.details.set(key, { at: Date.now(), value });
     if (this.details.size > 200) this.details.delete(this.details.keys().next().value as string);
     return value;
+  }
+
+  /** One CoinGecko call for every mapped code. Fail-soft: no logos is a normal state. */
+  private async logos(): Promise<Map<string, string>> {
+    const out = new Map<string, string>();
+    const key = this.config.get('COINGECKO_API_KEY');
+    try {
+      const ids = Object.values(REFERENCE_IDS).join(',');
+      const res = await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${ids}`, { headers: key ? { 'x-cg-demo-api-key': key } : {}, signal: AbortSignal.timeout(8_000) });
+      if (!res.ok) throw new Error(`CoinGecko returned ${res.status}`);
+      const rows = (await res.json()) as { id: string; image?: string }[];
+      for (const [code, id] of Object.entries(REFERENCE_IDS)) { const img = rows.find((r) => r.id === id)?.image; if (img) out.set(code, img); }
+    } catch (e) { this.log.warn(`CoinGecko logos unavailable: ${(e as Error).message}`); }
+    return out;
   }
 
   private readonly refs = new Map<string, { at: number; value: CatalogReference | null }>();
