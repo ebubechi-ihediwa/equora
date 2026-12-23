@@ -1,12 +1,9 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
+import { ArrowDownUp } from 'lucide-react';
 import { toast } from 'sonner';
 import { parseUnits, PAYMENT_DECIMALS, totalCost } from '@equora/shared';
 import { Button } from '@/components/ui/button';
-import { Card, CardTitle } from '@/components/ui/card';
-import { Field } from '@/components/ui/label';
-import { Input, UnitInput } from '@/components/ui/input';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DemoNotice } from '@/components/shared/demo-notice';
 import { useWallet } from '@/features/wallet/hooks/use-wallet';
 import { dusd, shares } from '@/features/market/format';
@@ -40,32 +37,49 @@ export function OrderForm({ offeringId, ticker, refPrice }: { offeringId: string
     } catch (e) { setError((e as { message?: string }).message ?? 'Order failed.'); setReview(false); }
   }
 
+  const box = 'flex items-center gap-3 bg-canvas p-4';
+  const pill = 'flex h-[38px] shrink-0 items-center rounded-[32px] bg-surface-raised px-3 text-[16px] font-medium';
+  const inputCls = 'num h-11 min-w-0 flex-1 bg-transparent text-[28px] font-medium tracking-[-0.02em] outline-none placeholder:text-fg-disabled disabled:opacity-50';
+  const flip = () => { setSide(side === 'BUY' ? 'SELL' : 'BUY'); setReview(false); };
+
   return (
-    <Card>
-      <CardTitle>Place a limit order</CardTitle>
-      <Tabs value={side} onValueChange={(v) => { setSide(v as 'BUY' | 'SELL'); setReview(false); }}>
-        <TabsList><TabsTrigger value="BUY">Buy</TabsTrigger><TabsTrigger value="SELL">Sell</TabsTrigger></TabsList>
-      </Tabs>
-      {!ready ? <div className="space-y-3"><p className="text-body-sm text-fg-tertiary">Connect and verify your Testnet wallet to trade.</p><Button onClick={w.open}>Connect wallet</Button></div> : (
-        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (okQty && okPrice && !over) setReview(true); }}>
-          <p className="num text-label text-fg-muted">
-            {av ? (side === 'BUY' ? `Available: ${dusd(av.dusdAvailable)}` : `Available: ${shares(av.sharesAvailable)} ${ticker}`) : 'Reading on-chain balance…'}
-          </p>
-          <Field id="o-price" label="Limit price" hint={`Offering price ${dusd(refPrice)}`}><UnitInput id="o-price" unit="DUSD" inputMode="decimal" value={price} onChange={(e) => { setPrice(e.target.value.trim()); setReview(false); }} invalid={!!price && !okPrice} /></Field>
-          <Field id="o-qty" label="Quantity" error={qty && !okQty ? 'Enter a whole number of shares.' : over ? (side === 'BUY' ? 'Exceeds your available DUSD.' : 'Exceeds your available shares.') : undefined}>
-            <Input id="o-qty" inputMode="numeric" value={qty} onChange={(e) => { setQty(e.target.value.trim()); setReview(false); }} invalid={(!!qty && !okQty) || over} />
-          </Field>
-          <div className="flex justify-between rounded-md bg-surface-deep p-3 text-body-sm font-medium"><span>Estimated total</span><span className="num">{total !== null ? dusd(total) : '—'}</span></div>
-          {!review ? <Button type="submit" className="w-full" disabled={!okQty || !okPrice || over}>Review order</Button> : (
-            <div className="space-y-3 rounded-md border border-border p-3">
-              <p className="text-body-sm"><strong>{side === 'BUY' ? 'Buy' : 'Sell'} {shares(qty)} {ticker}</strong> at up to / at least <span className="num">{dusd(parseUnits(price, PAYMENT_DECIMALS))}</span> each. If it crosses the book it matches immediately, but <strong>a match is not a completed trade</strong> — both parties then sign settlement in their wallets.</p>
-              <div className="flex gap-2"><Button type="button" variant="secondary" onClick={() => setReview(false)}>Edit</Button><Button type="button" className="flex-1" loading={isLoading} onClick={submit}>Confirm {side === 'BUY' ? 'buy' : 'sell'} order</Button></div>
-            </div>
-          )}
-          {error && <p role="alert" className="text-body-sm text-danger-fg">{error}</p>}
-        </form>
-      )}
-      <DemoNotice compact />
-    </Card>
+    <div className="rounded-[32px] bg-surface-card p-6 ring-1 ring-inset ring-border">
+      <div role="tablist" aria-label="Order side" className="flex h-8 w-[115px] items-center gap-0.5 rounded-[4px] bg-surface-deep p-0.5">
+        {(['BUY', 'SELL'] as const).map((v) => (
+          <button key={v} type="button" role="tab" aria-selected={side === v} onClick={() => { setSide(v); setReview(false); }} className={`h-7 flex-1 rounded-[4px] text-[14px] font-medium transition-colors ${side === v ? 'bg-fg text-canvas' : 'text-fg-muted hover:text-fg'}`}>{v === 'BUY' ? 'Buy' : 'Sell'}</button>
+        ))}
+      </div>
+      <form className="mt-4" onSubmit={(e) => { e.preventDefault(); if (!ready) { w.open(); return; } if (okQty && okPrice && !over) setReview(true); }}>
+        <div className="relative">
+          <div className={`${box} rounded-t-[16px]`}>
+            <div className="min-w-0 flex-1"><label htmlFor="o-price" className="text-[14px] font-medium text-fg-muted">Limit price</label>
+              <input id="o-price" className={inputCls} inputMode="decimal" placeholder="0.00" disabled={!ready} aria-invalid={!!price && !okPrice} value={price} onChange={(e) => { setPrice(e.target.value.trim()); setReview(false); }} /></div>
+            <span className={pill}>DUSD</span>
+          </div>
+          <button type="button" onClick={flip} aria-label={`Switch to ${side === 'BUY' ? 'sell' : 'buy'}`} className="absolute left-1/2 top-1/2 z-10 flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-pill border-[3px] border-surface-card bg-surface-raised text-fg"><ArrowDownUp className="size-4" aria-hidden /></button>
+          <div className={`${box} mt-0.5 rounded-b-[16px]`}>
+            <div className="min-w-0 flex-1"><label htmlFor="o-qty" className="text-[14px] font-medium text-fg-muted">Quantity (shares)</label>
+              <input id="o-qty" className={inputCls} inputMode="numeric" placeholder="0" disabled={!ready} aria-invalid={(!!qty && !okQty) || over} value={qty} onChange={(e) => { setQty(e.target.value.trim()); setReview(false); }} /></div>
+            <span className={pill}>{ticker}</span>
+          </div>
+        </div>
+        <p className="num mt-3 text-label text-fg-muted">
+          {ready ? (av ? (side === 'BUY' ? `Available: ${dusd(av.dusdAvailable)}` : `Available: ${shares(av.sharesAvailable)} ${ticker}`) : 'Reading on-chain balance…') : `Offering price ${dusd(refPrice)}`}
+        </p>
+        {qty && !okQty && <p role="alert" className="mt-1 text-label text-danger-fg">Enter a whole number of shares.</p>}
+        {over && <p role="alert" className="mt-1 text-label text-danger-fg">{side === 'BUY' ? 'Exceeds your available DUSD.' : 'Exceeds your available shares.'}</p>}
+        <div className="mt-3 flex justify-between text-body-sm font-medium"><span className="text-fg-muted">Estimated total</span><span className="num">{total !== null ? dusd(total) : '—'}</span></div>
+        {!review ? (
+          <button type="submit" disabled={ready && (!okQty || !okPrice || over)} className="mt-4 flex h-[52px] w-full items-center justify-center rounded-[8px] bg-fg text-[18px] font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-40">{ready ? 'Review order' : 'Connect wallet'}</button>
+        ) : (
+          <div className="mt-4 space-y-3 rounded-[16px] bg-canvas p-4">
+            <p className="text-body-sm"><strong>{side === 'BUY' ? 'Buy' : 'Sell'} {shares(qty)} {ticker}</strong> at up to / at least <span className="num">{dusd(parseUnits(price, PAYMENT_DECIMALS))}</span> each. If it crosses the book it matches immediately, but <strong>a match is not a completed trade</strong> — both parties then sign settlement in their wallets.</p>
+            <div className="flex gap-2"><Button type="button" variant="secondary" onClick={() => setReview(false)}>Edit</Button><Button type="button" className="flex-1" loading={isLoading} onClick={submit}>Confirm {side === 'BUY' ? 'buy' : 'sell'} order</Button></div>
+          </div>
+        )}
+        {error && <p role="alert" className="mt-3 text-body-sm text-danger-fg">{error}</p>}
+      </form>
+      <DemoNotice compact className="mt-4" />
+    </div>
   );
 }

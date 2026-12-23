@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { StatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
+import { DETAIL_CARD, DETAIL_TITLE } from '@/components/shared/detail';
 import { useWallet } from '@/features/wallet/hooks/use-wallet';
 import { normalizeWalletError, signAuthEntryPreimage } from '@/features/wallet/services/wallet-kit';
 import { dusd, shares, stellarExpert } from '@/features/market/format';
@@ -14,7 +15,7 @@ export function MyOrders({ offeringId }: { offeringId: string }) {
   const [cancel, { isLoading }] = useCancelOrderMutation();
   const rows = (data ?? []).filter((o) => o.offeringId === offeringId).slice(0, 15);
   return (
-    <Card><CardTitle>Your orders</CardTitle>
+    <Card className={DETAIL_CARD}><CardTitle className={DETAIL_TITLE}>Your orders</CardTitle>
       {!rows.length ? <p className="text-body-sm text-fg-tertiary">No orders in this market.</p> : (
         <ul className="divide-y divide-border">{rows.map((o) => (
           <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-body-sm">
@@ -70,7 +71,7 @@ export function MyTrades({ offeringId }: { offeringId: string }) {
   const { data } = useMyTradesQuery(undefined, { pollingInterval: 5000, skipPollingIfUnfocused: true });
   const rows = (data ?? []).filter((t) => t.offeringId === offeringId).slice(0, 15);
   return (
-    <Card><CardTitle>Your executions</CardTitle>
+    <Card className={DETAIL_CARD}><CardTitle className={DETAIL_TITLE}>Your executions</CardTitle>
       <p className="text-label text-fg-muted">Settlement uses a dual-signature Soroban call: you sign only your own authorisation. Some wallets cannot sign authorisation entries yet (see notes).</p>
       {!rows.length ? <p className="text-body-sm text-fg-tertiary">No executions yet.</p> : <ul className="divide-y divide-border">{rows.map((t) => <TradeRow key={t.id} t={t} />)}</ul>}
     </Card>

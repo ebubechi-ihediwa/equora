@@ -1,5 +1,6 @@
 'use client';
 import { Card, CardTitle } from '@/components/ui/card';
+import { DETAIL_CARD, DETAIL_TITLE } from '@/components/shared/detail';
 import { dusd, shares, stellarExpert } from '@/features/market/format';
 import { useBookQuery, useTapeQuery, type BookLevel } from './trading-api';
 
@@ -19,7 +20,7 @@ function Side({ title, rows, tone }: { title: string; rows: BookLevel[]; tone: '
 export function OrderBook({ id }: { id: string }) {
   const { data } = useBookQuery(id, { pollingInterval: 5000, skipPollingIfUnfocused: true });
   return (
-    <Card><CardTitle>Order book</CardTitle>
+    <Card className={DETAIL_CARD}><CardTitle className={DETAIL_TITLE}>Order book</CardTitle>
       <div className="flex gap-6"><Side title="Bids (buy)" rows={data?.bids ?? []} tone="bid" /><Side title="Asks (sell)" rows={data?.asks ?? []} tone="ask" /></div>
     </Card>
   );
@@ -28,7 +29,7 @@ export function OrderBook({ id }: { id: string }) {
 export function TradeTape({ id }: { id: string }) {
   const { data } = useTapeQuery(id, { pollingInterval: 8000, skipPollingIfUnfocused: true });
   return (
-    <Card><CardTitle>Recent settled trades</CardTitle>
+    <Card className={DETAIL_CARD}><CardTitle className={DETAIL_TITLE}>Recent settled trades</CardTitle>
       {data?.awaitingSettlement ? <p className="text-label text-warning">{data.awaitingSettlement} matched execution{data.awaitingSettlement > 1 ? 's' : ''} awaiting settlement — not yet trades.</p> : null}
       {!data?.settled.length ? <p className="text-body-sm text-fg-tertiary">No settled trades yet.</p> : (
         <ul className="space-y-1">{data.settled.slice(0, 10).map((t) => (
