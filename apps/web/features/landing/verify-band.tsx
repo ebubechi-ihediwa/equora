@@ -69,7 +69,7 @@ export function VerifyBand() {
               <a className="rounded-pill px-4 py-2 ring-1 ring-inset ring-white/40 hover:bg-white/10" href={expertTx(SAMPLE_SETTLEMENT_HASH)} target="_blank" rel="noreferrer">See a settled test trade ↗</a>
             </div>
           </div>
-          <Hub />
+          <div className="hidden md:block"><Hub /></div>
         </div>
       </Section>
     </div>
