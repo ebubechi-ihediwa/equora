@@ -117,12 +117,12 @@ export function Hero() {
         </motion.div>
       </section>
       <section aria-label="Built on" className="border-b border-border">
-        <div className="mx-auto flex max-w-[84rem] items-center gap-8 px-[clamp(20px,3vw,40px)] py-7">
+        <div className="mx-auto flex max-w-[84rem] items-center gap-8 px-[clamp(20px,3vw,40px)] py-12 sm:py-16">
           <span className="shrink-0 text-label uppercase tracking-[0.12em] text-fg-muted">Built on</span>
           <div className="relative min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
             <motion.ul className="flex w-max items-center gap-12 pr-12 motion-reduce:!transform-none" animate={{ x: ['0%', '-50%'] }} transition={{ duration: 28, ease: 'linear', repeat: Infinity }}>
               {[...STANDARDS, ...STANDARDS].map((s, i) => (
-                <li key={i} aria-hidden={i >= STANDARDS.length} className="flex items-center gap-12 whitespace-nowrap text-body font-medium tracking-tight text-fg-tertiary">
+                <li key={i} aria-hidden={i >= STANDARDS.length} className="flex items-center gap-12 whitespace-nowrap text-[clamp(1.1rem,1.8vw,1.5rem)] font-medium tracking-tight text-fg-tertiary">
                   {s}<span aria-hidden className="size-1 rounded-pill bg-border" />
                 </li>
               ))}
