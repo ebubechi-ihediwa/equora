@@ -53,13 +53,30 @@ export const marketApi = api.injectEndpoints({
     adminCompanies: b.query<CompanyDto[], string | void>({ query: (status) => ({ url: '/admin/companies', params: status ? { status } : undefined }), providesTags: ['Admin'] }),
     adminOfferings: b.query<OfferingDto[], string | void>({ query: (status) => ({ url: '/admin/offerings', params: status ? { status } : undefined }), providesTags: ['Admin'] }),
     adminEligibility: b.query<EligibilityDto[], string | void>({ query: (status) => ({ url: '/admin/eligibility', params: status ? { status } : undefined }), providesTags: ['Admin'] }),
-    reviewCompany: b.mutation<CompanyDto, ReviewBody>({ query: ({ id, ...body }) => ({ url: `/admin/companies/${id}/review`, method: 'POST', body }), invalidatesTags: ['Admin', 'Companies'] }),
-    reviewOffering: b.mutation<OfferingDto, ReviewBody>({ query: ({ id, ...body }) => ({ url: `/admin/offerings/${id}/review`, method: 'POST', body }), invalidatesTags: ['Admin'] }),
+    reviewCompany: b.mutation<CompanyDto, ReviewBody>({ query: ({ id, ...body }) => ({ url: `/admin/companies/${id}/review`, method: 'POST', body }), invalidatesTags: ['Admin', 'Companies'],
+      // Optimistic: the reviewed company leaves the pending list at once; rolled back if the server refuses.
+      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+        const undo = dispatch(marketApi.util.updateQueryData('adminCompanies', 'PENDING_REVIEW', (list) => list.filter((c) => c.id !== id)));
+        queryFulfilled.catch(undo.undo);
+      },
+    }),
+    reviewOffering: b.mutation<OfferingDto, ReviewBody>({ query: ({ id, ...body }) => ({ url: `/admin/offerings/${id}/review`, method: 'POST', body }), invalidatesTags: ['Admin'],
+      async onQueryStarted({ id, decision }, { dispatch, queryFulfilled }) {
+        const undo = dispatch(marketApi.util.updateQueryData('adminOfferings', undefined, (list) => { const o = list.find((x) => x.id === id); if (o) o.status = decision === 'APPROVE' ? 'APPROVED' : 'REJECTED'; }));
+        queryFulfilled.catch(undo.undo);
+      },
+    }),
     activateOffering: b.mutation<OfferingDto, { id: string; tokenContractId: string; offeringContractId: string }>({
       query: ({ id, ...body }) => ({ url: `/admin/offerings/${id}/activate`, method: 'POST', body }), invalidatesTags: ['Admin', 'Offerings'],
     }),
     reviewEligibility: b.mutation<EligibilityDto & { onChainSynced: boolean }, { id: string; decision: 'APPROVE' | 'REJECT' | 'SUSPEND'; reason?: string }>({
       query: ({ id, ...body }) => ({ url: `/admin/eligibility/${id}/review`, method: 'POST', body }), invalidatesTags: ['Admin', 'Eligibility'],
+      // Approval also syncs the on-chain allowlist, which takes seconds; the row shows its new status immediately.
+      async onQueryStarted({ id, decision }, { dispatch, queryFulfilled }) {
+        const status = decision === 'APPROVE' ? 'APPROVED' : decision === 'REJECT' ? 'REJECTED' : 'SUSPENDED';
+        const undo = dispatch(marketApi.util.updateQueryData('adminEligibility', undefined, (list) => { const e = list.find((x) => x.id === id); if (e) e.eligibilityStatus = status; }));
+        queryFulfilled.catch(undo.undo);
+      },
     }),
   }),
 });
