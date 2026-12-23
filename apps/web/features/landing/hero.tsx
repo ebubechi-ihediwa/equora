@@ -40,7 +40,7 @@ function ProductWindow() {
           <span aria-hidden className="hidden items-center gap-2 text-fg-muted sm:flex"><PanelLeft className="size-4" /><ChevronLeft className="size-4" /><ChevronRight className="size-4" /></span>
         </div>
         <div className="mx-auto flex h-8 w-full max-w-md items-center justify-center gap-2 rounded-[8px] bg-surface-deep text-label text-fg-secondary ring-1 ring-inset ring-border"><Lock className="size-3 text-fg-muted" aria-hidden />equora.app/markets<RotateCw className="ml-auto mr-3 size-3 text-fg-muted" aria-hidden /></div>
-        <div className="flex items-center gap-3 text-fg-muted"><span className="rounded-pill bg-surface-deep px-2.5 py-1 text-micro ring-1 ring-inset ring-border">Illustrative</span><Share className="hidden size-4 sm:block" aria-hidden /><Copy className="hidden size-4 sm:block" aria-hidden /></div>
+        <div className="flex items-center gap-3 text-fg-muted"><Share className="hidden size-4 sm:block" aria-hidden /><Copy className="hidden size-4 sm:block" aria-hidden /></div>
       </div>
       <div className="flex gap-5 border-b border-border px-5 py-2.5 text-label text-fg-muted"><span className="text-fg">Markets</span><span>Portfolio</span><span>Orders</span></div>
       <div className="grid gap-px bg-border md:grid-cols-[1fr_2fr_1fr]">

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Illustrative, Section } from './primitives';
+import { Section } from './primitives';
 import { Reveal } from './reveal';
 
 const ROWS = [['Founders', '6,000,000', '60.0%'], ['Employee pool', '1,000,000', '10.0%'], ['Primary offering', '200,000', '2.0%'], ['Unissued', '2,800,000', '28.0%']] as const;
@@ -15,7 +15,6 @@ export function Issuers() {
       </Reveal>
       <Reveal className="mt-12">
         <div className="relative overflow-hidden rounded-[10px] bg-surface-card p-6 ring-1 ring-inset ring-border md:p-10">
-          <div className="absolute right-4 top-4"><Illustrative /></div>
           <p className="text-body font-medium">Demo Co · cap table</p>
           <div className="mt-6 divide-y divide-border">
             {ROWS.map(([k, q, pct]) => (

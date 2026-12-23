@@ -2,7 +2,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useRef } from 'react';
-import { Heading, Illustrative, Section } from './primitives';
+import { Heading, Section } from './primitives';
 
 const MOCKS = [
   'Subscribed · 10 ASTRA',
@@ -42,7 +42,7 @@ export function Lifecycle() {
               <span className="num text-heading-m font-medium tracking-tight text-brand">{s.n}</span>
               <h3 className="mt-6 text-[19px] font-medium tracking-[-0.02em]">{s.title}</h3>
               <p className="mt-2 flex-1 text-body-sm text-fg-tertiary">{s.body}</p>
-              <div className="mt-4 flex items-center justify-between gap-2 rounded-[6px] bg-surface-deep px-3 py-2.5 text-label ring-1 ring-inset ring-border"><span className="num truncate">{MOCKS[i]}</span><Illustrative /></div>
+              <div className="mt-4 flex items-center justify-between gap-2 rounded-[6px] bg-surface-deep px-3 py-2.5 text-label ring-1 ring-inset ring-border"><span className="num truncate">{MOCKS[i]}</span></div>
               <span className="mt-3 self-start text-micro text-fg-muted">{s.tag}</span>
             </article>
           </motion.li>

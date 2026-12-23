@@ -1,6 +1,6 @@
 import { ArrowUpRight, Check } from 'lucide-react';
 import Link from 'next/link';
-import { Heading, Illustrative, Section } from './primitives';
+import { Heading, Section } from './primitives';
 import { Reveal } from './reveal';
 
 const chip = 'rounded-pill px-2 py-0.5 text-micro';
@@ -55,7 +55,7 @@ export function Audience() {
         {CARDS.map(({ title, body, href, visual }, i) => (
           <Reveal key={title} delay={i * 0.08} className="h-full">
             <article className="group flex h-full flex-col rounded-[10px] bg-surface-card p-[10px] pt-0 ring-1 ring-inset ring-border transition-transform duration-300 [transition-timing-function:cubic-bezier(.23,1,.32,1)] hover:-translate-y-0.5">
-              <div className="relative h-[270px] overflow-hidden"><div className="absolute right-3 top-3 z-10"><Illustrative /></div>{visual}</div>
+              <div className="relative h-[270px] overflow-hidden">{visual}</div>
               <div className="rounded-[8px] bg-surface-raised px-5 pb-5 pt-[18px] shadow-[0_1px_2px_rgb(0_0_0/.2),0_10px_24px_-14px_rgb(0_0_0/.6)]">
                 <Link href={href} className="flex items-center justify-between text-[19px] font-medium tracking-[-0.02em]">{title}<ArrowUpRight className="size-4 text-fg-muted transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden /></Link>
                 <p className="mt-2 text-body-sm text-fg-tertiary">{body}</p>

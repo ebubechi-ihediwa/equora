@@ -5,7 +5,7 @@ export interface NavGroup { label: string; items: NavItem[] }
 export type NavAside =
   | { kind: 'card'; eyebrow: string; title: string; body: string; cta: string; href: string; external?: boolean }
   | { kind: 'code'; eyebrow: string; value: string; copyLabel: string; title: string; body: string; href: string; external?: boolean };
-export interface NavMenu { label: string; groups: NavGroup[]; aside: NavAside; footer: { label: string; href: string } }
+export interface NavMenu { label: string; groups: NavGroup[]; aside?: NavAside; footer: { label: string; href: string } }
 
 /** Every link points at something that exists today; nothing is marked "coming soon". */
 export const NAV_MENUS: NavMenu[] = [
@@ -32,7 +32,6 @@ export const NAV_MENUS: NavMenu[] = [
         { label: 'Demo funds', hint: 'Get free DUSD to try it', href: '/overview' },
       ] },
     ],
-    aside: { kind: 'card', eyebrow: 'The demo asset model', title: 'Real mechanics, demonstration assets', body: 'Equity tokens are for fictional companies. DUSD is a free demo dollar, not USDC.', cta: 'Read more', href: '/#trust' },
     footer: { label: 'See the full lifecycle', href: '/#how' } },
   { label: 'Solutions',
     groups: [

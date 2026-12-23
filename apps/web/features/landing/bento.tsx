@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { BentoCard } from './bento-card';
 import { CoinArc } from './coin-arc';
-import { Illustrative, Section } from './primitives';
+import { Section } from './primitives';
 import { Reveal } from './reveal';
 
 /** Big bento tile: 22px light title top-left, small tinted arrow tile top-right, visual filling the rest of the card. */
@@ -14,7 +14,6 @@ function Tile({ title, accent, href, label, className, delay = 0, bg, wide, chil
         <div aria-hidden className={cn('pointer-events-none absolute inset-0', bg)} />
         <div className="relative z-10 space-y-2.5 pb-0 pl-[28px] pr-16 pt-[26px]">
           <h3 className={cn('text-[19px] font-medium leading-[1.22] tracking-[-0.02em]', wide ? 'max-w-[404px]' : 'max-w-[285px]')}>{title} {accent && <span className="text-brand">{accent}</span>}</h3>
-          <Illustrative />
         </div>
         <Link href={href} aria-label={label} className="absolute right-5 top-[22px] z-20 grid size-[30px] place-items-center rounded-sm bg-brand/10 text-brand transition-[background-color] duration-200 group-hover:bg-brand/20"><ArrowUpRight className="size-3 transition-transform duration-300 group-hover:translate-x-px group-hover:-translate-y-px" aria-hidden /></Link>
         <div className="relative z-10 flex-1">{children}</div>

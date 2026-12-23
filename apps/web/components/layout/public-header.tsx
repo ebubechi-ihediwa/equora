@@ -66,14 +66,14 @@ function Aside({ aside, onNavigate }: { aside: NavAside; onNavigate: () => void 
 function MegaPanel({ menu, onNavigate }: { menu: NavMenu; onNavigate: () => void }) {
   return (
     <div className="mx-auto max-w-[84rem] px-[clamp(20px,3vw,40px)] pb-6 pt-8">
-      <div className="grid gap-x-10 gap-y-8" style={{ gridTemplateColumns: `repeat(${menu.groups.length}, minmax(0, 1fr)) minmax(0, 1.15fr)` }}>
+      <div className="grid gap-x-10 gap-y-8" style={{ gridTemplateColumns: `repeat(${menu.groups.length}, minmax(0, 1fr))${menu.aside ? ' minmax(0, 1.15fr)' : ''}` }}>
         {menu.groups.map((g) => (
           <div key={g.label}>
             <p className="mb-3 text-body-sm text-fg-muted">{g.label}</p>
             <ul className="space-y-1.5">{g.items.map((it) => <li key={it.label}><ItemLink item={it} onNavigate={onNavigate} mega /></li>)}</ul>
           </div>
         ))}
-        <Aside aside={menu.aside} onNavigate={onNavigate} />
+        {menu.aside && <Aside aside={menu.aside} onNavigate={onNavigate} />}
       </div>
       <div className="mt-6 border-t border-border pt-4">
         <Link href={menu.footer.href} onClick={onNavigate} className="inline-flex items-center gap-1 text-body-sm font-medium text-brand hover:underline">{menu.footer.label}<ChevronRight className="size-4" aria-hidden /></Link>

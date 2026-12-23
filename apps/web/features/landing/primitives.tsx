@@ -27,7 +27,3 @@ export function HairCard({ className, children }: { className?: string; children
   return <article className={cn('relative overflow-hidden rounded-card bg-surface-card ring-1 ring-inset ring-border', className)}>{children}</article>;
 }
 
-/** Tag for every illustrative (non-live) mock so nothing reads as real market data. */
-export function Illustrative() {
-  return <span className="rounded-pill bg-surface-deep px-2 py-0.5 text-micro text-fg-muted ring-1 ring-inset ring-border">Illustrative</span>;
-}
