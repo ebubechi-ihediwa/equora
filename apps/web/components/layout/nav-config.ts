@@ -1,4 +1,4 @@
-import { Activity, Building2, CandlestickChart, Compass, LayoutDashboard, PieChart, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { Activity, Building2, CandlestickChart, Compass, Landmark, LayoutDashboard, PieChart, ShieldCheck, type LucideIcon } from 'lucide-react';
 import type { Role } from '@equora/shared';
 
 export interface NavItem { label: string; href: string; icon: LucideIcon }
@@ -14,6 +14,7 @@ export const NAV: Record<'INVESTOR' | 'ISSUER' | 'ADMIN', NavItem[]> = {
     { label: 'Markets', href: '/markets', icon: CandlestickChart },
     { label: 'Portfolio', href: '/portfolio', icon: PieChart },
     { label: 'Activity', href: '/activity', icon: Activity },
+    { label: 'Real assets', href: '/real-assets', icon: Landmark },
   ],
   ISSUER: [{ label: 'Overview', href: '/issuer/overview', icon: Building2 }],
   ADMIN: [{ label: 'Overview', href: '/admin/overview', icon: ShieldCheck }],
