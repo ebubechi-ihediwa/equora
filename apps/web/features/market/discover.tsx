@@ -10,6 +10,7 @@ import { useListCompaniesQuery } from '@/features/companies/companies-api';
 import { formatDisplay, PAYMENT_DECIMALS } from '@equora/shared';
 import { cn } from '@/lib/utils';
 import { date, dusd } from './format';
+import { RwaCatalog } from './rwa-catalog';
 import { TestnetCatalog } from './testnet-catalog';
 import { fundedPercent } from './offering-list';
 import { useListOfferingsQuery } from './market-api';
@@ -77,6 +78,7 @@ export function Discover() {
           )}
         </Panel>
       </div>
+      <RwaCatalog />
       <TestnetCatalog />
     </div>
   );

@@ -23,9 +23,16 @@ export interface CompanyInfo {
 }
 export interface CatalogDetail { source: 'horizon-testnet'; fetchedAt: string; asset: CatalogAsset; quote: 'XLM'; candles: CatalogCandle[]; recent: CatalogTrade[]; reference: CatalogReference | null; issuer: IssuerToml | null; company: CompanyInfo | null }
 
+export interface RwaAsset {
+  code: string; issuer: string; name: string | null; description: string | null; image: string | null; category: string; conditions: string | null;
+  domain: string; org: string | null; holders: number; supply: string; authRequired: boolean; clawback: boolean; explorerUrl: string;
+}
+export interface RwaResult { source: 'horizon-mainnet+stellar.toml'; fetchedAt: string; items: RwaAsset[] }
+
 export const catalogApi = api.injectEndpoints({
   endpoints: (b) => ({ catalogAssets: b.query<CatalogResult, void>({ query: () => '/catalog/assets' }),
+    rwaAssets: b.query<RwaResult, void>({ query: () => '/catalog/rwa' }),
     catalogAsset: b.query<CatalogDetail, { code: string; issuer: string }>({ query: ({ code, issuer }) => `/catalog/assets/${code}/${issuer}` }),
   }),
 });
-export const { useCatalogAssetsQuery, useCatalogAssetQuery } = catalogApi;
+export const { useCatalogAssetsQuery, useRwaAssetsQuery,useCatalogAssetQuery } = catalogApi;

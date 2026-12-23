@@ -30,11 +30,12 @@ export async function assertPublicHost(domain: string): Promise<void> {
   if (!addrs.length || addrs.some((a) => privateIp(a.address))) throw new Error('Home domain resolves to a private address');
 }
 
-const str = (v: unknown, max = 600): string | null => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
+export const str = (v: unknown, max = 600): string | null => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
 /** Only https links are passed on: the web app renders these as hrefs and image sources. */
-const link = (v: unknown): string | null => { const s = str(v, 500); if (!s) return null; try { return new URL(s).protocol === 'https:' ? s : null; } catch { return null; } };
+export const link = (v: unknown): string | null => { const s = str(v, 500); if (!s) return null; try { return new URL(s).protocol === 'https:' ? s : null; } catch { return null; } };
 
-export async function fetchIssuerToml(domain: string, code: string, issuer: string): Promise<IssuerToml | null> {
+/** The parsed stellar.toml of a domain, fetched with all the guards above. Null when the file is missing, redirected or too large. */
+export async function fetchTomlDoc(domain: string): Promise<{ host: string; url: string; doc: Record<string, unknown> } | null> {
   const host = domain.toLowerCase();
   await assertPublicHost(host);
   const url = `https://${host}/.well-known/stellar.toml`;
@@ -51,7 +52,13 @@ export async function fetchIssuerToml(domain: string, code: string, issuer: stri
     if (size > MAX_BYTES) { await reader.cancel(); return null; }
     chunks.push(value);
   }
-  const doc = parse(new TextDecoder().decode(Buffer.concat(chunks))) as Record<string, unknown>;
+  return { host, url, doc: parse(new TextDecoder().decode(Buffer.concat(chunks))) as Record<string, unknown> };
+}
+
+export async function fetchIssuerToml(domain: string, code: string, issuer: string): Promise<IssuerToml | null> {
+  const fetched = await fetchTomlDoc(domain);
+  if (!fetched) return null;
+  const { host, url, doc } = fetched;
   const d = (doc.DOCUMENTATION ?? null) as Record<string, unknown> | null;
   const list = Array.isArray(doc.CURRENCIES) ? (doc.CURRENCIES as Record<string, unknown>[]) : [];
   const c = list.find((x) => x.code === code && x.issuer === issuer) ?? null;

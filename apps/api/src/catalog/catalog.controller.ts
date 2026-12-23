@@ -2,11 +2,20 @@ import { BadRequestException, Controller, Get, NotFoundException, Param, Service
 import { ApiTags } from '@nestjs/swagger';
 import { Public } from '../common/decorators/index.js';
 import { CatalogService } from './catalog.service.js';
+import { RwaService } from './rwa.service.js';
 
 @ApiTags('catalog')
 @Controller('catalog')
 export class CatalogController {
-  constructor(private readonly catalog: CatalogService) {}
+  constructor(private readonly catalog: CatalogService, private readonly rwa: RwaService) {}
+
+  /** Real-world assets on Stellar mainnet from named issuers, verified both ways (stellar.toml and ledger home domain). Read-only. */
+  @Public() @Get('rwa')
+  async realWorldAssets() {
+    try { return await this.rwa.list(); } catch {
+      throw new ServiceUnavailableException({ code: 'CATALOG_UNAVAILABLE', message: 'The real-world asset list is unavailable right now.' });
+    }
+  }
 
   /** External, read-only data from Horizon (Testnet). Not Equora offerings and not tradable here. */
   @Public() @Get('assets')
