@@ -1,19 +1,31 @@
 'use client';
-import { ExternalLink } from 'lucide-react';
+import { ChevronDown, ExternalLink } from 'lucide-react';
+import { useState } from 'react';
+import { cn } from '@/lib/utils';
 import { LogoTile, Panel } from '@/components/shared/asset';
 import { StatusPill } from '@/components/shared/listing';
 import { useRwaAssetsQuery } from './catalog-api';
 
 const whole = (v: string) => BigInt(v.split('.')[0] || '0').toLocaleString('en-US');
 
-/** Real-world assets on Stellar mainnet from named issuers. Read-only; Equora does not list, hold or trade them. */
+/**
+ * Real-world assets on Stellar mainnet from named issuers. Read-only; Equora does not list, hold or trade them.
+ * Collapsed by default and fetched only when opened: it is reference material, not part of the demo, and it must not depend on third-party sites loading.
+ */
 export function RwaCatalog() {
-  const { data, isLoading, isError } = useRwaAssetsQuery();
-  if (!isLoading && (isError || !data?.items.length)) return null; // optional extra: stay quiet when there is nothing to show
+  const [open, setOpen] = useState(false);
+  const { data, isLoading, isError } = useRwaAssetsQuery(undefined, { skip: !open });
   return (
-    <Panel title="Real-world assets on Stellar" action={<span className="text-label text-fg-muted">Mainnet · read-only</span>}>
-      <p className="-mt-2 mb-3 text-label text-fg-tertiary">Issued on Stellar mainnet by the issuers listed below. An asset shows here only when the issuer&apos;s stellar.toml names it and its account on the ledger points back to the same site. Categories are as the issuer declares them. Not Equora offerings and not tradable here.</p>
-      {isLoading || !data ? <div className="h-40 animate-pulse rounded-card bg-surface-deep" /> : (
+    <Panel title="Real assets on Stellar mainnet (reference only)" action={
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="rwa-body" className="flex items-center gap-1 text-label text-brand hover:underline">
+        {open ? 'Hide' : 'Show'}<ChevronDown className={cn('size-4 transition-transform', open && 'rotate-180')} aria-hidden />
+      </button>}>
+      <p className="-mt-2 text-label text-fg-tertiary">These are not Equora listings. Equora has no relationship with these issuers and cannot trade, hold or vouch for these assets.</p>
+      <div id="rwa-body" hidden={!open} className="mt-3">
+        {!open ? null : <p className="mb-3 text-label text-fg-tertiary">Issued on Stellar mainnet by the issuers listed below. An asset shows here only when the issuer&apos;s stellar.toml names it and its account on the ledger points back to the same site. Categories are as the issuer declares them.</p>}
+      {!open ? null : isError ? <p className="py-4 text-body-sm text-fg-tertiary">The real-asset list is unavailable right now.</p>
+        : isLoading || !data ? <div className="h-40 animate-pulse rounded-card bg-surface-deep" />
+        : !data.items.length ? <p className="py-4 text-body-sm text-fg-tertiary">No verified assets found.</p> : (
         <>
           <ul className="divide-y divide-border">
             {data.items.map((a) => (
@@ -37,6 +49,7 @@ export function RwaCatalog() {
           <p className="mt-3 text-micro text-fg-muted">Source: Stellar Horizon (mainnet) and issuer stellar.toml files · updated {new Date(data.fetchedAt).toLocaleTimeString()}</p>
         </>
       )}
+      </div>
     </Panel>
   );
 }
