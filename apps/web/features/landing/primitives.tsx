@@ -24,7 +24,7 @@ export function Eyebrow({ children, className }: { children: React.ReactNode; cl
 
 /** Hairline card: inset ring instead of a border, small radius, no heavy shadow. */
 export function HairCard({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <article className={cn('relative overflow-hidden rounded-lg bg-surface-card ring-1 ring-inset ring-border', className)}>{children}</article>;
+  return <article className={cn('relative overflow-hidden rounded-card bg-surface-card ring-1 ring-inset ring-border', className)}>{children}</article>;
 }
 
 /** Tag for every illustrative (non-live) mock so nothing reads as real market data. */

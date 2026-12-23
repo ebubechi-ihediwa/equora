@@ -55,6 +55,7 @@
   --color-chart-1: #a7fc00; --color-chart-2: #683fea; --color-chart-3: #ff8a00; --color-chart-4: #c3b2f7;
 
   /* Radius scale: 4 6 8 12 16 100 */
+  --radius-card: 8px; /* landing cards (Bachs reference: 8px large / 6px small; confirm with the measured value) */
   --radius-xs: 4px; --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px; --radius-xl: 16px; --radius-pill: 100px;
 
   /* Shadows: restrained. Elevation only for floating layers. */
