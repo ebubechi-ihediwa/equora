@@ -3,8 +3,8 @@ import { cn } from '@/lib/utils';
 /** Section frame: constrained rail, generous vertical rhythm. */
 export function Section({ id, className, children, label }: { id?: string; className?: string; children: React.ReactNode; label?: string }) {
   return (
-    <section id={id} aria-label={label} className={cn('scroll-mt-20 px-4 sm:px-6', className)}>
-      <div className="mx-auto max-w-6xl">{children}</div>
+    <section id={id} aria-label={label} className={cn('scroll-mt-20 px-[clamp(20px,3vw,40px)]', className)}>
+      <div className="mx-auto max-w-[84rem]">{children}</div>
     </section>
   );
 }

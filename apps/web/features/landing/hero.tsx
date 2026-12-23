@@ -67,7 +67,7 @@ export function Hero() {
         <div aria-hidden className="pointer-events-none absolute inset-0 [background-image:radial-gradient(var(--color-border)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)] opacity-60" />
         <div aria-hidden className="pointer-events-none absolute -top-40 left-1/3 h-96 w-[48rem] -translate-x-1/2 rounded-full bg-brand/10 blur-[120px]" />
         <Ribbons scrollY={scrollYProgress} />
-        <motion.div style={{ y: textY, opacity: fade }} className="relative mx-auto grid max-w-6xl gap-10 px-4 pb-48 pt-14 sm:px-6 sm:pb-64 sm:pt-20 lg:grid-cols-[1.75fr_1fr] lg:items-center">
+        <motion.div style={{ y: textY, opacity: fade }} className="relative mx-auto grid max-w-[84rem] gap-10 px-[clamp(20px,3vw,40px)] pb-48 pt-14 sm:pb-64 sm:pt-24 lg:grid-cols-[1.75fr_1fr] lg:items-center">
           <motion.div variants={stagger} initial="hidden" animate="show" className="flex flex-col items-start">
             <motion.div variants={rise}>
               <Link href="#how" className="inline-flex h-[31px] items-center gap-3 whitespace-nowrap rounded-pill bg-surface-card px-3.5 text-[12.5px] font-medium text-fg-secondary ring-1 ring-inset ring-border transition-colors hover:text-fg">
@@ -107,7 +107,7 @@ export function Hero() {
         </motion.div>
       </section>
       <section aria-label="Built on" className="border-b border-border">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-10 gap-y-3 px-4 py-8 sm:px-6">
+        <div className="mx-auto flex max-w-[84rem] flex-wrap items-center justify-center gap-x-10 gap-y-3 px-[clamp(20px,3vw,40px)] py-8">
           <span className="text-label uppercase tracking-[0.12em] text-fg-muted">Built on</span>
           {STANDARDS.map((s, i) => <motion.span key={s} initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.07, duration: 0.4 }} className="text-body font-medium tracking-tight text-fg-tertiary">{s}</motion.span>)}
         </div>

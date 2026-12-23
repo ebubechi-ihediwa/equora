@@ -63,14 +63,14 @@ export function PublicHeader() {
     <MotionConfig reducedMotion="user">
       <motion.header ref={barRef} initial={{ y: -24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.5, ease: EASE }}
         className={cn('fixed inset-x-0 top-0 z-40 transition-[background-color,backdrop-filter,border-color] duration-200', glass ? 'border-b border-border bg-canvas/70 backdrop-blur-xl backdrop-saturate-150' : 'border-b border-transparent bg-transparent')}>
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6 md:h-[68px]">
-          <Link href="/" aria-label="Equora home" className="shrink-0 rounded-sm"><Wordmark /></Link>
+        <div className="mx-auto grid h-16 max-w-[84rem] grid-cols-[auto_1fr] items-center gap-4 px-[clamp(20px,3vw,40px)] md:h-[72px] md:grid-cols-[1fr_auto_1fr]">
+          <Link href="/" aria-label="Equora home" className="shrink-0 justify-self-start rounded-sm"><Wordmark /></Link>
 
-          <nav aria-label="Primary" className="ml-auto hidden items-center gap-0.5 md:flex lg:ml-10 lg:mr-auto">
+          <nav aria-label="Primary" className="hidden items-center justify-center gap-1 md:flex lg:gap-3">
             {NAV_MENUS.map((m) => (
               <div key={m.label} className="relative" onMouseEnter={() => hold(m.label)} onMouseLeave={release}>
                 <button type="button" aria-expanded={open === m.label} aria-haspopup="true" onClick={() => setOpen(open === m.label ? null : m.label)} onFocus={() => hold(m.label)}
-                  className={cn('flex items-center gap-1.5 rounded-sm px-3 py-2 text-body-sm font-medium transition-colors', open === m.label ? 'text-fg' : 'text-fg-secondary hover:text-fg')}>
+                  className={cn('flex items-center gap-2 rounded-sm px-3 py-2 text-[15px] font-medium transition-colors lg:px-4', open === m.label ? 'text-fg' : 'text-fg-secondary hover:text-fg')}>
                   {m.label}<motion.span animate={{ rotate: open === m.label ? 45 : 0 }} transition={{ duration: 0.2 }}><Plus className="size-3.5 text-fg-muted" aria-hidden /></motion.span>
                 </button>
                 <AnimatePresence>
@@ -83,17 +83,17 @@ export function PublicHeader() {
                 </AnimatePresence>
               </div>
             ))}
-            <Link href="/companies" className="rounded-sm px-3 py-2 text-body-sm font-medium text-fg-secondary transition-colors hover:text-fg">Companies</Link>
+            <Link href="/companies" className="rounded-sm px-3 py-2 text-[15px] font-medium text-fg-secondary transition-colors hover:text-fg lg:px-4">Companies</Link>
           </nav>
 
-          <div className="ml-auto flex items-center gap-1.5 md:ml-0">
-            <div className="hidden lg:block"><WalletButton /></div>
+          <div className="flex items-center justify-self-end gap-2 md:gap-3">
+            <div className="hidden 2xl:block"><WalletButton /></div>
             {authed ? (
-              <Link href={homeForRoles(user.roles)} className="inline-flex h-[34px] items-center rounded-sm bg-brand px-3.5 text-[13.5px] font-medium text-on-brand transition-colors hover:bg-brand-shade-1">Open app</Link>
+              <Link href={homeForRoles(user.roles)} className="inline-flex h-[38px] items-center whitespace-nowrap rounded-sm bg-brand px-4 text-[14px] font-medium text-on-brand transition-colors hover:bg-brand-shade-1">Open app</Link>
             ) : (
               <>
-                <Link href="/login" className="hidden rounded-sm px-2.5 py-1.5 text-body-sm font-medium text-fg-secondary hover:text-fg sm:inline-block">Sign in</Link>
-                <Link href="/register" className="inline-flex h-[34px] items-center rounded-sm bg-fg px-3.5 text-[13.5px] font-medium text-on-brand transition-colors hover:bg-brand-100">Get started</Link>
+                <Link href="/login" className="hidden whitespace-nowrap rounded-sm px-3 py-1.5 text-[15px] font-medium text-fg-secondary hover:text-fg sm:inline-block">Sign in</Link>
+                <Link href="/register" className="inline-flex h-[38px] items-center whitespace-nowrap rounded-sm bg-fg px-4 text-[14px] font-medium text-on-brand transition-colors hover:bg-brand-100">Get started</Link>
               </>
             )}
             <button type="button" aria-label={sheet ? 'Close menu' : 'Open menu'} aria-expanded={sheet} onClick={() => setSheet((v) => !v)} className="ml-1 flex size-10 items-center justify-center rounded-sm text-fg hover:bg-surface-raised md:hidden">
