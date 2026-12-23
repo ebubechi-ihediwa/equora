@@ -1,9 +1,11 @@
 'use client';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownUp } from 'lucide-react';
 import { toast } from 'sonner';
 import { parseUnits, PAYMENT_DECIMALS, totalCost } from '@equora/shared';
 import { Button } from '@/components/ui/button';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { clearOrderDraft } from '@/store/ui-slice';
 import { useWallet } from '@/features/wallet/hooks/use-wallet';
 import { dusd, shares } from '@/features/market/format';
 import { useAvailabilityQuery, useCreateOrderMutation } from './trading-api';
@@ -20,6 +22,18 @@ export function OrderForm({ offeringId, ticker, refPrice, units = 'shares' }: { 
   const [qty, setQty] = useState(''); const [price, setPrice] = useState('');
   const [review, setReview] = useState(false); const [error, setError] = useState<string | null>(null);
   const key = useRef<string>(crypto.randomUUID());
+  const dispatch = useAppDispatch();
+  const draft = useAppSelector((st) => st.ui.orderDraft);
+  // Clicking an order-book row prefills this form; the draft is consumed once applied.
+  const [seen, setSeen] = useState(0);
+  if (draft && draft.nonce !== seen) { // adjust state during render rather than in an effect
+    setSeen(draft.nonce); setSide(draft.side); setPrice(draft.price); setQty(draft.qty); setReview(false); setError(null);
+  }
+  useEffect(() => {
+    if (!draft) return;
+    dispatch(clearOrderDraft());
+    document.getElementById('order-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [draft, dispatch]);
 
   const okQty = QTY.test(qty), okPrice = PRICE.test(price) && parseUnits(price, PAYMENT_DECIMALS) > 0n;
   const total = useMemo(() => (okQty && okPrice ? totalCost(BigInt(qty), parseUnits(price, PAYMENT_DECIMALS)) : null), [okQty, okPrice, qty, price]);
@@ -42,7 +56,7 @@ export function OrderForm({ offeringId, ticker, refPrice, units = 'shares' }: { 
   const flip = () => { setSide(side === 'BUY' ? 'SELL' : 'BUY'); setReview(false); };
 
   return (
-    <div className="rounded-card bg-surface-card p-6 ring-1 ring-inset ring-border">
+    <div id="order-form" className="rounded-card bg-surface-card p-6 ring-1 ring-inset ring-border">
       <div role="tablist" aria-label="Order side" className="flex h-8 w-[115px] items-center gap-0.5 rounded-[4px] bg-surface-deep p-0.5">
         {(['BUY', 'SELL'] as const).map((v) => (
           <button key={v} type="button" role="tab" aria-selected={side === v} onClick={() => { setSide(v); setReview(false); }} className={`h-7 flex-1 rounded-[4px] text-[14px] font-medium transition-colors ${side === v ? 'bg-fg text-canvas' : 'text-fg-muted hover:text-fg'}`}>{v === 'BUY' ? 'Buy' : 'Sell'}</button>

@@ -67,6 +67,14 @@ export class OrdersService {
       const r = await this.reserved(db, dto.walletAddress, off.id);
       if (dto.side === 'BUY' && dusd - r.funds < qty * price) throw fail('INSUFFICIENT_FUNDS', 'Not enough available DUSD (open orders and unsettled trades already reserve part of your balance).');
       if (dto.side === 'SELL' && equity - r.stock < qty) throw fail('INSUFFICIENT_SHARES', 'Not enough available shares (open orders and unsettled trades already reserve part of your holding).');
+      // Self-trades are never matched, so an order that crosses your own resting order would sit above it and leave a crossed book.
+      const own = await db.order.count({
+        where: {
+          offeringId: off.id, investorId: userId, side: dto.side === 'BUY' ? 'SELL' : 'BUY', status: { in: [...ACTIVE] }, remainingQuantity: { gt: 0n },
+          limitPrice: dto.side === 'BUY' ? { lte: price } : { gte: price },
+        },
+      });
+      if (own > 0) throw fail('SELF_TRADE', 'This would trade against your own open order. Cancel it first or choose a different price.');
       let order = await db.order.create({
         data: {
           investorId: userId, walletAddress: dto.walletAddress, offeringId: off.id, side: dto.side, quantity: qty, remainingQuantity: qty, limitPrice: price,
