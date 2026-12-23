@@ -3,6 +3,7 @@ import { assetWordsFor } from '@equora/shared';
 import { Droplets } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { useWallet } from '@/features/wallet/hooks/use-wallet';
 import { dusd } from '@/features/market/format';
@@ -32,7 +33,7 @@ export function BalanceHero({ data, loading, scope }: { data: PortfolioDto | und
       <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-body-sm text-fg-muted">Total balance</p>
-          <p className="num mt-1 text-[clamp(2.25rem,4.5vw,3.25rem)] font-medium leading-none tracking-[-0.03em]" aria-live="polite">{loading ? '—' : dusd(total)}</p>
+          <div className="num mt-1 text-[clamp(2.25rem,4.5vw,3.25rem)] font-medium leading-none tracking-[-0.03em]" aria-live="polite">{loading ? <Skeleton className="h-[clamp(2.25rem,4.5vw,3.25rem)] w-56" /> : dusd(total)}</div>
           <ScopeNote s={scope} />
           <p className="mt-2 text-label text-fg-tertiary">Read from the Stellar ledger. Holdings are valued at their offering price, not a market price.</p>
         </div>
@@ -46,7 +47,7 @@ export function BalanceHero({ data, loading, scope }: { data: PortfolioDto | und
       </div>
       <dl className="mt-6 grid gap-px overflow-hidden rounded-card bg-border ring-1 ring-inset ring-border sm:grid-cols-3">
         {cells.map(([k, v, hint]) => (
-          <div key={k} className="bg-surface-card p-4"><dt className="text-label text-fg-muted">{k}</dt><dd className="num mt-1 text-[20px] font-medium tracking-[-0.01em]">{loading ? '—' : v}</dd><p className="text-micro text-fg-tertiary">{hint}</p></div>
+          <div key={k} className="bg-surface-card p-4"><dt className="text-label text-fg-muted">{k}</dt><dd className="num mt-1 text-[20px] font-medium tracking-[-0.01em]">{loading ? <Skeleton className="h-6 w-24" /> : v}</dd><p className="text-micro text-fg-tertiary">{hint}</p></div>
         ))}
       </dl>
     </section>

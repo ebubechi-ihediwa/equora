@@ -7,12 +7,13 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useWallet } from '@/features/wallet/hooks/use-wallet';
 import { useFaucetMutation, useMyEligibilityQuery, useRequestEligibilityMutation, type PortfolioDto } from '@/features/market/market-api';
+import { Skeleton } from '@/components/ui/skeleton';
 import { sums } from './balance-hero';
 
 interface Step { key: string; title: string; body: string; done: boolean; waiting?: string; action: React.ReactNode }
 
 /** Guided setup: five real states read from the wallet, the API and the ledger. The first unfinished step carries the action. */
-export function GetStarted({ data }: { data: PortfolioDto | undefined }) {
+export function GetStarted({ data, loading }: { data: PortfolioDto | undefined; loading?: boolean }) {
   const w = useWallet();
   const [verifying, setVerifying] = useState(false);
   const { data: elig } = useMyEligibilityQuery();
@@ -22,6 +23,7 @@ export function GetStarted({ data }: { data: PortfolioDto | undefined }) {
   const mine = elig?.find((e) => e.walletAddress === w.address) ?? elig?.[0];
   const connected = w.status === 'connected' && !!w.address;
   const ready = connected && w.isVerified;
+  if (loading) return <section aria-busy aria-label="Get started" className="space-y-3 rounded-card bg-surface-card p-6 ring-1 ring-inset ring-border"><Skeleton className="h-6 w-40" />{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-10 w-full" />)}</section>;
 
   const steps: Step[] = [
     { key: 'connect', title: 'Connect your wallet', body: 'A Stellar Testnet wallet. Your keys never leave it.', done: connected,

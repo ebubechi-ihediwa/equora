@@ -16,8 +16,8 @@ export default function InvestorOverview() {
     <>
       <PageHeader title={`Welcome${name ? `, ${name}` : ''}`} description="Your balance, setup progress and recent activity." actions={<TourButton onStart={() => void startTour()} />} />
       <BalanceHero data={data} loading={isLoading} scope={scope} />
-      <GetStarted data={data} />
-      <div className="grid gap-4 lg:grid-cols-2"><Holdings data={data} /><RecentActivity /></div>
+      <GetStarted data={data} loading={isLoading} />
+      <div className="grid gap-4 lg:grid-cols-2"><Holdings data={data} loading={isLoading} /><RecentActivity /></div>
     </>
   );
 }

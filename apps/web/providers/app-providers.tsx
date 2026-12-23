@@ -6,6 +6,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { ConnectWalletModal } from '@/features/wallet/components/connect-wallet-modal';
 import { restoreWallet } from '@/features/wallet/wallet-slice';
 import { config } from '@/lib/config';
+import { LiveSync } from './live-sync';
 import { makeStore, type AppStore } from '@/store';
 import { sessionEnded, sessionStarted } from '@/store/auth-slice';
 
@@ -44,6 +45,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <Provider store={store}>
       <TooltipProvider delayDuration={200}>
+        <LiveSync />
         {children}
         <ConnectWalletModal />
         <Toaster />
