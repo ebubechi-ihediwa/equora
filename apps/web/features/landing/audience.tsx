@@ -19,7 +19,7 @@ export function Audience() {
       <div className="grid gap-4 md:grid-cols-3">
         {CARDS.map(({ icon: Icon, title, body, cta, href }, i) => (
           <Reveal key={title} delay={i * 0.08} lift>
-            <HairCard className="flex h-full flex-col">
+            <HairCard className="flex h-full flex-col rounded-[10px]">
               <div className="flex h-36 items-center justify-center bg-surface-deep"><div className="flex size-14 items-center justify-center rounded-lg bg-brand-tile text-brand"><Icon className="size-7" aria-hidden /></div></div>
               <div className="flex flex-1 flex-col gap-2 p-5">
                 <h3 className="text-[19px] font-medium tracking-[-0.02em]">{title}</h3>

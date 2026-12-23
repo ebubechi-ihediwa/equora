@@ -30,7 +30,7 @@ export function Lifecycle() {
       <ul ref={track} className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0 [scrollbar-width:none]">
         {STEPS.map((s, i) => (
           <motion.li key={s.n} className="w-[300px] shrink-0 snap-start" initial={{ opacity: 0, x: 40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, margin: '-40px' }} transition={{ duration: 0.5, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }} whileHover={{ y: -4 }}>
-            <HairCard className="flex h-full min-h-72 flex-col p-5">
+            <HairCard className="flex h-full min-h-72 flex-col rounded-[10px] p-[26px]">
               <span className="num text-heading-m font-medium tracking-tight text-brand">{s.n}</span>
               <h3 className="mt-6 text-[19px] font-medium tracking-[-0.02em]">{s.title}</h3>
               <p className="mt-2 flex-1 text-body-sm text-fg-tertiary">{s.body}</p>
