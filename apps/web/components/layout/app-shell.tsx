@@ -81,7 +81,7 @@ export function AppShell({ area, children }: { area: keyof typeof NAV; children:
           <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open navigation" onClick={() => dispatch(setMobileNav(true))}><Menu aria-hidden /></Button>
           <div className="hidden sm:block"><NetworkIndicator /></div>
           <div className="ml-auto flex items-center gap-2">
-            <WalletButton />
+            <span data-tour="wallet"><WalletButton /></span>
             <Button variant="ghost" size="icon" aria-label="Notifications"><Bell aria-hidden /></Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
