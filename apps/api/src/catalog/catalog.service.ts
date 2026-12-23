@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 export interface CatalogAsset {
@@ -8,6 +8,18 @@ export interface CatalogAsset {
 export interface CatalogResult { source: 'horizon-testnet'; fetchedAt: string; items: CatalogAsset[] }
 
 const WATCHED_CODES = ['USDC', 'EURC', 'USDY', 'TBILL', 'BENJI', 'GOLD', 'SRT'], PER_CODE = 2, MIN_HOLDERS = 3, TTL_MS = 15 * 60_000;
+
+export interface CatalogCandle { t: number; open: string; high: string; low: string; close: string; volume: string; trades: number }
+export interface CatalogTrade { time: string; price: string; amount: string; counterAmount: string }
+export interface CatalogDetail { source: 'horizon-testnet'; fetchedAt: string; asset: CatalogAsset; quote: 'XLM'; candles: CatalogCandle[]; recent: CatalogTrade[]; reference: CatalogReference | null }
+
+export interface CatalogReference {
+  source: 'coingecko'; fetchedAt: string; id: string; name: string; symbol: string; image: string | null; description: string | null;
+  priceUsd: string | null; change24hPct: string | null; marketCapUsd: string | null; sparkline7d: number[]; homepage: string | null; url: string;
+}
+
+/** Real-world tokens that share a code with a Testnet asset. Curated by hand: matching on the code alone would also match look-alike Testnet assets. */
+const REFERENCE_IDS: Record<string, string> = { USDC: 'usd-coin', EURC: 'euro-coin', USDY: 'ondo-us-dollar-yield', BENJI: 'franklin-templeton-benji', TBILL: 'openeden-tbill' };
 
 interface HorizonAsset {
   asset_code: string; asset_issuer: string; accounts: { authorized: number }; balances: { authorized: string };
@@ -57,5 +69,86 @@ export class CatalogService {
     this.cache = { at: Date.now(), value };
     this.log.log(`Catalog refreshed: ${items.length} assets`);
     return value;
+  }
+
+  private readonly details = new Map<string, { at: number; value: CatalogDetail }>();
+
+  private toAsset(a: HorizonAsset): CatalogAsset {
+    let homeDomain: string | null = null;
+    try { homeDomain = a._links.toml.href ? new URL(a._links.toml.href).hostname : null; } catch { homeDomain = null; }
+    return {
+      code: a.asset_code, issuer: a.asset_issuer, homeDomain, holders: a.accounts.authorized, supply: a.balances.authorized,
+      authRequired: a.flags.auth_required, authRevocable: a.flags.auth_revocable, clawback: a.flags.auth_clawback_enabled,
+      explorerUrl: `https://stellar.expert/explorer/testnet/asset/${a.asset_code}-${a.asset_issuer}`,
+    };
+  }
+
+  /** One asset plus its real XLM trade history (daily candles, last 180 days, and the latest trades). Code and issuer are validated by the controller. */
+  async detail(code: string, issuer: string): Promise<CatalogDetail> {
+    const key = `${code}-${issuer}`;
+    const hit = this.details.get(key);
+    if (hit && Date.now() - hit.at < 2 * 60_000) return hit.value;
+    const base = String(this.config.get('HORIZON_URL'));
+    const get = async <T>(path: string, emptyOn404?: T): Promise<T> => {
+      const res = await fetch(`${base}${path}`, { signal: AbortSignal.timeout(10_000) });
+      if (res.status === 404 && emptyOn404 !== undefined) return emptyOn404; // Horizon answers 404 for an asset that has never traded
+      if (!res.ok) throw new Error(`Horizon returned ${res.status}`);
+      return (await res.json()) as T;
+    };
+    const assets = await get<{ _embedded: { records: HorizonAsset[] } }>(`/assets?asset_code=${code}&asset_issuer=${issuer}&limit=1`);
+    const rec = assets._embedded.records[0];
+    if (!rec) throw new NotFoundException({ code: 'ASSET_NOT_FOUND', message: 'Asset not found on Stellar Testnet.' });
+    const pair = `base_asset_type=${code.length <= 4 ? 'credit_alphanum4' : 'credit_alphanum12'}&base_asset_code=${code}&base_asset_issuer=${issuer}&counter_asset_type=native`;
+    const end = Date.now();
+    const [agg, trades] = await Promise.all([
+      get<{ _embedded: { records: { timestamp: string; trade_count: number | string; base_volume: string; open: string; high: string; low: string; close: string }[] } }>(
+        `/trade_aggregations?${pair}&start_time=${end - 180 * 86_400_000}&end_time=${end}&resolution=86400000&limit=200&order=asc`, { _embedded: { records: [] } }),
+      get<{ _embedded: { records: { ledger_close_time: string; base_amount: string; counter_amount: string; price: { n: string; d: string } }[] } }>(`/trades?${pair}&limit=10&order=desc`, { _embedded: { records: [] } }),
+    ]);
+    const reference = await this.reference(code);
+    const value: CatalogDetail = {
+      source: 'horizon-testnet', fetchedAt: new Date().toISOString(), asset: this.toAsset(rec), quote: 'XLM',
+      candles: agg._embedded.records.map((c) => ({ t: Number(c.timestamp), open: c.open, high: c.high, low: c.low, close: c.close, volume: c.base_volume, trades: Number(c.trade_count) })),
+      recent: trades._embedded.records.map((t) => ({ time: t.ledger_close_time, price: (Number(t.price.n) / Number(t.price.d)).toPrecision(7), amount: t.base_amount, counterAmount: t.counter_amount })),
+      reference,
+    };
+    this.details.set(key, { at: Date.now(), value });
+    if (this.details.size > 200) this.details.delete(this.details.keys().next().value as string);
+    return value;
+  }
+
+  private readonly refs = new Map<string, { at: number; value: CatalogReference | null }>();
+
+  /** CoinGecko data for the real token behind a code, or null when we have no vetted mapping or the service is unavailable. */
+  async reference(code: string): Promise<CatalogReference | null> {
+    const id = REFERENCE_IDS[code.toUpperCase()];
+    if (!id) return null;
+    const hit = this.refs.get(id);
+    if (hit && Date.now() - hit.at < 10 * 60_000) return hit.value;
+    const key = this.config.get('COINGECKO_API_KEY');
+    const headers: Record<string, string> = key ? { 'x-cg-demo-api-key': key } : {};
+    try {
+      const res = await fetch(`https://api.coingecko.com/api/v3/coins/${id}?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=true`, { headers, signal: AbortSignal.timeout(8_000) });
+      if (!res.ok) throw new Error(`CoinGecko returned ${res.status}`);
+      const j = (await res.json()) as {
+        id: string; name: string; symbol: string; image?: { small?: string }; description?: { en?: string }; links?: { homepage?: string[] };
+        market_data?: { current_price?: { usd?: number }; price_change_percentage_24h?: number; market_cap?: { usd?: number }; sparkline_7d?: { price?: number[] } };
+      };
+      const md = j.market_data;
+      const value: CatalogReference = {
+        source: 'coingecko', fetchedAt: new Date().toISOString(), id: j.id, name: j.name, symbol: j.symbol.toUpperCase(), image: j.image?.small ?? null,
+        description: (j.description?.en ?? '').replace(/<[^>]+>/g, '').trim().slice(0, 600) || null,
+        priceUsd: md?.current_price?.usd != null ? String(md.current_price.usd) : null,
+        change24hPct: md?.price_change_percentage_24h != null ? md.price_change_percentage_24h.toFixed(2) : null,
+        marketCapUsd: md?.market_cap?.usd != null ? String(Math.round(md.market_cap.usd)) : null,
+        sparkline7d: (md?.sparkline_7d?.price ?? []).filter((_, i, a) => i % Math.ceil(a.length / 56 || 1) === 0).map((n) => Number(n.toPrecision(6))),
+        homepage: j.links?.homepage?.[0] || null, url: `https://www.coingecko.com/en/coins/${j.id}`,
+      };
+      this.refs.set(id, { at: Date.now(), value });
+      return value;
+    } catch (e) {
+      this.log.warn(`CoinGecko lookup failed for ${id}: ${(e as Error).message}`);
+      return hit?.value ?? null; // stale beats nothing; fetchedAt tells the truth
+    }
   }
 }

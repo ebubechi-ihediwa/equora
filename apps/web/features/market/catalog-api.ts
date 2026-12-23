@@ -6,7 +6,17 @@ export interface CatalogAsset {
 }
 export interface CatalogResult { source: 'horizon-testnet'; fetchedAt: string; items: CatalogAsset[] }
 
+export interface CatalogCandle { t: number; open: string; high: string; low: string; close: string; volume: string; trades: number }
+export interface CatalogTrade { time: string; price: string; amount: string; counterAmount: string }
+export interface CatalogReference {
+  source: 'coingecko'; fetchedAt: string; id: string; name: string; symbol: string; image: string | null; description: string | null;
+  priceUsd: string | null; change24hPct: string | null; marketCapUsd: string | null; sparkline7d: number[]; homepage: string | null; url: string;
+}
+export interface CatalogDetail { source: 'horizon-testnet'; fetchedAt: string; asset: CatalogAsset; quote: 'XLM'; candles: CatalogCandle[]; recent: CatalogTrade[]; reference: CatalogReference | null }
+
 export const catalogApi = api.injectEndpoints({
-  endpoints: (b) => ({ catalogAssets: b.query<CatalogResult, void>({ query: () => '/catalog/assets' }) }),
+  endpoints: (b) => ({ catalogAssets: b.query<CatalogResult, void>({ query: () => '/catalog/assets' }),
+    catalogAsset: b.query<CatalogDetail, { code: string; issuer: string }>({ query: ({ code, issuer }) => `/catalog/assets/${code}/${issuer}` }),
+  }),
 });
-export const { useCatalogAssetsQuery } = catalogApi;
+export const { useCatalogAssetsQuery, useCatalogAssetQuery } = catalogApi;

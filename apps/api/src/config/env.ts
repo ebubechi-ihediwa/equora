@@ -25,6 +25,8 @@ export const envSchema = z.object({
   STELLAR_NETWORK_PASSPHRASE: z.literal(TESTNET_PASSPHRASE).default(TESTNET_PASSPHRASE),
   STELLAR_RPC_URL: z.string().url().default(TESTNET_RPC_URL),
   HORIZON_URL: z.string().url().default(TESTNET_HORIZON_URL),
+  /** Optional CoinGecko demo key (free). Without it the public endpoint is used and throttles quickly. */
+  COINGECKO_API_KEY: z.string().optional(),
   WALLET_CHALLENGE_TTL_SECONDS: z.coerce.number().int().positive().default(300),
   // Populated from M2 onward.
   EQUITY_TOKEN_CONTRACT_ID: z.string().optional(),

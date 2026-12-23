@@ -1,5 +1,6 @@
 'use client';
-import { ExternalLink } from 'lucide-react';
+import { ChevronRight, ExternalLink } from 'lucide-react';
+import Link from 'next/link';
 import { LogoTile, Panel } from '@/components/shared/asset';
 import { StatusPill } from '@/components/shared/listing';
 import { useCatalogAssetsQuery } from './catalog-api';
@@ -20,10 +21,10 @@ export function TestnetCatalog() {
           <>
             <ul className="divide-y divide-border">
               {data.items.map((a) => (
-                <li key={`${a.code}-${a.issuer}`} className="flex flex-wrap items-center gap-3 py-3">
+                <li key={`${a.code}-${a.issuer}`} className="relative flex flex-wrap items-center gap-3 py-3 transition-colors hover:bg-surface-raised/40">
                   <LogoTile size="sm" name={a.code} />
                   <div className="min-w-0 flex-1">
-                    <p className="num text-body font-medium">{a.code}</p>
+                    <Link href={`/catalog/${a.code}-${a.issuer}`} className="num inline-flex items-center gap-1 text-body font-medium after:absolute after:inset-0 hover:text-brand">{a.code}<ChevronRight className="size-3.5 text-fg-muted" aria-hidden /></Link>
                     <p className="num truncate text-label text-fg-muted">{a.homeDomain ?? 'No home domain'} · issuer {short(a.issuer)}</p>
                   </div>
                   <div className="hidden gap-1.5 sm:flex">
@@ -32,7 +33,7 @@ export function TestnetCatalog() {
                   </div>
                   <div className="text-right"><p className="num text-body font-medium">{a.holders.toLocaleString('en-US')}</p><p className="text-label text-fg-muted">holders</p></div>
                   <div className="hidden w-32 text-right md:block"><p className="num text-body font-medium">{whole(a.supply)}</p><p className="text-label text-fg-muted">supply</p></div>
-                  <a href={a.explorerUrl} target="_blank" rel="noreferrer" aria-label={`View ${a.code} on Stellar Expert`} className="flex size-8 items-center justify-center rounded-pill text-fg-muted transition-colors hover:bg-surface-raised hover:text-fg"><ExternalLink className="size-4" /></a>
+                  <a href={a.explorerUrl} target="_blank" rel="noreferrer" aria-label={`View ${a.code} on Stellar Expert`} className="relative z-10 flex size-8 items-center justify-center rounded-pill text-fg-muted transition-colors hover:bg-surface-raised hover:text-fg"><ExternalLink className="size-4" /></a>
                 </li>
               ))}
             </ul>

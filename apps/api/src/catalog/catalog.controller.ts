@@ -1,4 +1,4 @@
-import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Controller, Get, NotFoundException, Param, ServiceUnavailableException } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Public } from '../common/decorators/index.js';
 import { CatalogService } from './catalog.service.js';
@@ -13,6 +13,16 @@ export class CatalogController {
   async assets() {
     try { return await this.catalog.list(); } catch {
       throw new ServiceUnavailableException({ code: 'CATALOG_UNAVAILABLE', message: 'The Stellar Testnet asset list is unavailable right now.' });
+    }
+  }
+
+  /** One external asset with its XLM trade history. Read-only. */
+  @Public() @Get('assets/:code/:issuer')
+  async asset(@Param('code') code: string, @Param('issuer') issuer: string) {
+    if (!/^[A-Za-z0-9]{1,12}$/.test(code) || !/^G[A-Z2-7]{55}$/.test(issuer)) throw new BadRequestException({ code: 'INVALID_ASSET', message: 'Invalid asset code or issuer.' });
+    try { return await this.catalog.detail(code, issuer); } catch (e) {
+      if (e instanceof NotFoundException) throw e;
+      throw new ServiceUnavailableException({ code: 'CATALOG_UNAVAILABLE', message: 'The Stellar Testnet asset data is unavailable right now.' });
     }
   }
 }
