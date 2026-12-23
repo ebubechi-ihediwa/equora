@@ -1,7 +1,7 @@
 import { link, str } from './toml.js';
 
 /** Issuers whose stellar.toml we read for real-world assets on Stellar mainnet. Add a domain to widen coverage; the checks in `rwaEntries` and the service still apply. */
-export const RWA_DOMAINS = ['etherfuse.com', 'ondo.finance', 'circle.com', 'mykobo.co', 'www.franklintempleton.com'];
+export const RWA_DOMAINS = ['etherfuse.com', 'ondo.finance', 'circle.com', 'mykobo.co', 'www.franklintempleton.com', 'mintx.co'];
 
 /** SEP-1 `anchor_asset_type`, shown as the issuer declared it. */
 const CATEGORIES: Record<string, string> = {
