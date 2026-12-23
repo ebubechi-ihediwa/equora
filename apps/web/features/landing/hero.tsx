@@ -135,9 +135,17 @@ export function Hero() {
         </motion.div>
       </section>
       <section aria-label="Built on" className="border-b border-border">
-        <div className="mx-auto flex max-w-[84rem] flex-wrap items-center justify-center gap-x-10 gap-y-3 px-[clamp(20px,3vw,40px)] py-8">
-          <span className="text-label uppercase tracking-[0.12em] text-fg-muted">Built on</span>
-          {STANDARDS.map((s, i) => <motion.span key={s} initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.07, duration: 0.4 }} className="text-body font-medium tracking-tight text-fg-tertiary">{s}</motion.span>)}
+        <div className="mx-auto flex max-w-[84rem] items-center gap-8 px-[clamp(20px,3vw,40px)] py-7">
+          <span className="shrink-0 text-label uppercase tracking-[0.12em] text-fg-muted">Built on</span>
+          <div className="relative min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
+            <motion.ul className="flex w-max items-center gap-12 pr-12 motion-reduce:!transform-none" animate={{ x: ['0%', '-50%'] }} transition={{ duration: 28, ease: 'linear', repeat: Infinity }}>
+              {[...STANDARDS, ...STANDARDS].map((s, i) => (
+                <li key={i} aria-hidden={i >= STANDARDS.length} className="flex items-center gap-12 whitespace-nowrap text-body font-medium tracking-tight text-fg-tertiary">
+                  {s}<span aria-hidden className="size-1 rounded-pill bg-border" />
+                </li>
+              ))}
+            </motion.ul>
+          </div>
         </div>
       </section>
     </MotionConfig>
