@@ -9,17 +9,28 @@ import { config } from '@/lib/config';
 import { makeStore, type AppStore } from '@/store';
 import { sessionEnded, sessionStarted } from '@/store/auth-slice';
 
+type Restored = { accessToken: string; user: Parameters<typeof sessionStarted>[0]['user'] } | null;
+let restoring: Promise<Restored> | null = null;
+
+/** One refresh request per page load. Refresh tokens rotate and a reused one revokes the whole session, so StrictMode's second mount must share the first request, not send its own. */
+function restoreSession(): Promise<Restored> {
+  restoring ??= (async (): Promise<Restored> => {
+    try {
+      const res = await fetch(`${config.apiUrl}/auth/refresh`, { method: 'POST', credentials: 'include', headers: { 'x-equora-client': 'web' } });
+      const body = await res.json();
+      return body?.success ? { accessToken: body.data.accessToken, user: body.data.user } : null;
+    } catch {
+      return null;
+    }
+  })().finally(() => { restoring = null; });
+  return restoring;
+}
+
 /** Restores the session from the httpOnly refresh cookie, and the wallet from the remembered provider id. */
 async function bootstrap(store: AppStore, isCancelled: () => boolean) {
-  try {
-    const res = await fetch(`${config.apiUrl}/auth/refresh`, { method: 'POST', credentials: 'include', headers: { 'x-equora-client': 'web' } });
-    const body = await res.json();
-    if (isCancelled()) return; // StrictMode double-mount: only the live effect may apply the result
-    if (body?.success) store.dispatch(sessionStarted({ accessToken: body.data.accessToken, user: body.data.user }));
-    else store.dispatch(sessionEnded());
-  } catch {
-    store.dispatch(sessionEnded());
-  }
+  const session = await restoreSession();
+  if (isCancelled()) return; // StrictMode double-mount: only the live effect may apply the result
+  store.dispatch(session ? sessionStarted(session) : sessionEnded());
   void store.dispatch(restoreWallet());
 }
 
