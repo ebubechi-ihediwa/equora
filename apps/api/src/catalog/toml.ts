@@ -13,7 +13,7 @@ export interface IssuerToml {
 
 const MAX_BYTES = 100_000, HOSTNAME = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
 
-function privateIp(ip: string): boolean {
+export function privateIp(ip: string): boolean {
   if (ip.includes(':')) {
     const v = ip.toLowerCase();
     if (v.startsWith('::ffff:')) return privateIp(v.slice(7));
@@ -24,7 +24,7 @@ function privateIp(ip: string): boolean {
 }
 
 /** The home domain is chosen by whoever issued the asset, so it is untrusted input: no IPs, no ports, nothing that resolves to a private address. */
-async function assertPublicHost(domain: string): Promise<void> {
+export async function assertPublicHost(domain: string): Promise<void> {
   if (isIP(domain) || !HOSTNAME.test(domain)) throw new Error('Invalid home domain');
   const addrs = await lookup(domain, { all: true });
   if (!addrs.length || addrs.some((a) => privateIp(a.address))) throw new Error('Home domain resolves to a private address');
