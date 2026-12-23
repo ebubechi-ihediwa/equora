@@ -1,5 +1,5 @@
 'use client';
-import { ArrowRight, CandlestickChart, CheckCircle2, ScrollText, ShieldCheck, Wallet } from 'lucide-react';
+import { ArrowRight, CandlestickChart, ScrollText, ShieldCheck } from 'lucide-react';
 import { motion, MotionConfig, useScroll, useTransform, type Variants } from 'motion/react';
 import Link from 'next/link';
 import { useRef } from 'react';
@@ -23,36 +23,43 @@ function RiseLine({ words, className }: { words: string[]; className?: string })
   );
 }
 
-/** Braided ribbons: draw in once, then drift with scroll (parallax). Decorative. */
-function Ribbons({ scrollY }: { scrollY: ReturnType<typeof useScroll>['scrollYProgress'] }) {
-  const y = useTransform(scrollY, [0, 1], [0, 70]);
-  return (
-    <motion.svg aria-hidden style={{ y }} viewBox="0 0 1440 320" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-56 w-full opacity-70 sm:h-72">
-      <defs>
-        <linearGradient id="rb1" x1="0" x2="1"><stop offset="0" stopColor="var(--color-brand)" stopOpacity="0" /><stop offset=".5" stopColor="var(--color-brand)" stopOpacity=".55" /><stop offset="1" stopColor="var(--color-accent)" stopOpacity=".55" /></linearGradient>
-        <linearGradient id="rb2" x1="1" x2="0"><stop offset="0" stopColor="var(--color-accent)" stopOpacity="0" /><stop offset=".5" stopColor="var(--color-accent-300)" stopOpacity=".4" /><stop offset="1" stopColor="var(--color-brand)" stopOpacity=".35" /></linearGradient>
-      </defs>
-      {[0, 1, 2, 3, 4].map((i) => (
-        <motion.path key={i} d={`M-20 ${230 - i * 14} C 260 ${40 + i * 18}, 520 ${330 - i * 10}, 760 ${160 + i * 8} S 1220 ${20 + i * 22}, 1480 ${170 - i * 12}`} fill="none" stroke={i % 2 ? 'url(#rb2)' : 'url(#rb1)'} strokeWidth={22 - i * 3} strokeLinecap="round"
-          initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ duration: 1.8, delay: 0.3 + i * 0.12, ease: EASE }} />
-      ))}
-    </motion.svg>
-  );
-}
+const ASKS = [['13.00', '40'], ['12.50', '15']] as const;
+const BIDS = [['11.50', '25'], ['11.00', '60'], ['10.50', '120']] as const;
+const COMPANIES = [['ASTRA', '12.00', '+2.1%'], ['NOVA', '12.00', '+0.8%'], ['DEMO', '9.40', '-1.2%']] as const;
 
-function TradePreview() {
+/** A large, clearly illustrative product window under the headline. Not live data. */
+function ProductWindow() {
   return (
-    <div className="relative mx-auto h-64 w-full max-w-sm" role="img" aria-label="Illustration: a sample buy order that is matched and then settled on-chain. Not live data.">
-      <motion.div initial={{ opacity: 0, y: 24, rotate: 2 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ duration: 0.7, delay: 0.5, ease: EASE }}
-        className="absolute inset-x-2 top-10 rounded-lg bg-surface-card p-4 text-left shadow-overlay ring-1 ring-inset ring-border">
-        <div className="flex items-center justify-between"><span className="text-label text-fg-muted">Sample order · illustrative</span><span className="rounded-pill bg-brand-tile px-2 py-0.5 text-micro text-brand">Settled</span></div>
-        <p className="mt-2 text-body font-medium">Buy 5 <span className="text-brand">DEMO</span> @ 12.00 DUSD</p>
-        <div className="mt-3 h-1.5 overflow-hidden rounded-pill bg-surface-deep"><motion.div className="h-full origin-left rounded-pill bg-brand" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 1.2, delay: 1.1, ease: EASE }} /></div>
-        <dl className="mt-4 grid grid-cols-2 gap-3 text-label"><div><dt className="text-fg-muted">Matched</dt><dd className="num">5 @ 12.00</dd></div><div><dt className="text-fg-muted">Total</dt><dd className="num">60.00 DUSD</dd></div></dl>
-      </motion.div>
-      <motion.span initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.9, duration: 0.5, ease: EASE }} className="absolute -left-2 top-4 flex items-center gap-1.5 rounded-pill bg-surface-raised px-3 py-1.5 text-label text-fg-secondary ring-1 ring-inset ring-border"><Wallet className="size-3.5 text-accent-300" aria-hidden /> Wallet signs</motion.span>
-      <motion.span initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.4, duration: 0.5, ease: EASE }} className="absolute -right-2 bottom-6 flex items-center gap-1.5 rounded-pill bg-brand px-3 py-1.5 text-label font-medium text-on-brand"><CheckCircle2 className="size-3.5" aria-hidden /> Ledger confirmed</motion.span>
-    </div>
+    <motion.div initial={{ opacity: 0, y: 48 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.55, ease: EASE }}
+      className="relative mx-auto mt-10 w-full max-w-[72rem] overflow-hidden rounded-t-[14px] bg-surface-card shadow-[0_-30px_90px_-30px_rgb(167_252_0/.25)] ring-1 ring-inset ring-border [mask-image:linear-gradient(to_bottom,black_72%,transparent)]"
+      role="img" aria-label="Illustration of the Equora markets screen with a company list, price chart and order book. Not live data.">
+      <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+        <span aria-hidden className="flex gap-1.5"><i className="size-2.5 rounded-pill bg-border" /><i className="size-2.5 rounded-pill bg-border" /><i className="size-2.5 rounded-pill bg-border" /></span>
+        <span className="rounded-sm bg-surface-raised px-2.5 py-1 text-label text-fg">Markets</span>
+        <span className="text-label text-fg-muted">Portfolio</span><span className="text-label text-fg-muted">Orders</span>
+        <span className="ml-auto rounded-pill bg-surface-deep px-2.5 py-1 text-micro text-fg-muted ring-1 ring-inset ring-border">Illustrative</span>
+      </div>
+      <div className="grid gap-px bg-border md:grid-cols-[1fr_2fr_1fr]">
+        <div className="bg-surface-card p-5">
+          <p className="text-label text-fg-muted">Companies</p>
+          {COMPANIES.map(([t, px, ch]) => <div key={t} className="mt-3 flex items-center justify-between text-body-sm"><span className="font-medium">{t}</span><span className="num text-fg-secondary">{px}</span><span className={`num ${ch.startsWith('-') ? 'text-danger-fg' : 'text-brand'}`}>{ch}</span></div>)}
+        </div>
+        <div className="bg-surface-card p-5">
+          <div className="flex items-baseline justify-between"><p className="text-body font-medium">ASTRA <span className="text-fg-muted">/ DUSD</span></p><p className="num text-heading-s">12.00</p></div>
+          <svg viewBox="0 0 400 130" preserveAspectRatio="none" className="mt-3 h-32 w-full" aria-hidden>
+            <defs><linearGradient id="hc" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--color-brand)" stopOpacity=".28" /><stop offset="1" stopColor="var(--color-brand)" stopOpacity="0" /></linearGradient></defs>
+            <path d="M0 100 L40 92 L80 98 L120 70 L160 78 L200 52 L240 60 L280 36 L320 44 L360 22 L400 28 V130 H0Z" fill="url(#hc)" />
+            <motion.path d="M0 100 L40 92 L80 98 L120 70 L160 78 L200 52 L240 60 L280 36 L320 44 L360 22 L400 28" fill="none" stroke="var(--color-brand)" strokeWidth="2" vectorEffect="non-scaling-stroke" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.6, delay: 1, ease: EASE }} />
+          </svg>
+        </div>
+        <div className="bg-surface-card p-5 text-body-sm">
+          <p className="text-label text-fg-muted">Order book</p>
+          {ASKS.map(([pr, q]) => <div key={pr} className="mt-2 flex justify-between"><span className="num text-danger-fg">{pr}</span><span className="num text-fg-muted">{q}</span></div>)}
+          <p className="my-2 text-center text-label text-fg-muted">Last settled 12.00</p>
+          {BIDS.map(([pr, q]) => <div key={pr} className="mt-2 flex justify-between"><span className="num text-brand">{pr}</span><span className="num text-fg-muted">{q}</span></div>)}
+        </div>
+      </div>
+    </motion.div>
   );
 }
 
@@ -66,8 +73,7 @@ export function Hero() {
       <section ref={ref} className="relative overflow-hidden border-b border-border" aria-label="Introduction">
         <div aria-hidden className="pointer-events-none absolute inset-0 [background-image:radial-gradient(var(--color-border)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)] opacity-60" />
         <div aria-hidden className="pointer-events-none absolute -top-40 left-1/3 h-96 w-[48rem] -translate-x-1/2 rounded-full bg-brand/10 blur-[120px]" />
-        <Ribbons scrollY={scrollYProgress} />
-        <motion.div style={{ y: textY, opacity: fade }} className="relative mx-auto grid max-w-[84rem] gap-10 px-[clamp(20px,3vw,40px)] pb-48 pt-14 sm:pb-64 sm:pt-24 lg:grid-cols-[1.75fr_1fr] lg:items-center">
+                <motion.div style={{ y: textY, opacity: fade }} className="relative mx-auto grid max-w-[84rem] gap-10 px-[clamp(20px,3vw,40px)] pb-0 pt-12 sm:pt-16 ">
           <motion.div variants={stagger} initial="hidden" animate="show" className="flex flex-col items-start">
             <motion.div variants={rise}>
               <Link href="#how" className="inline-flex h-[31px] items-center gap-3 whitespace-nowrap rounded-pill bg-surface-card px-3.5 text-[12.5px] font-medium text-fg-secondary ring-1 ring-inset ring-border transition-colors hover:text-fg">
@@ -76,13 +82,12 @@ export function Hero() {
             </motion.div>
             <h1 className="mt-5 text-[clamp(2.6rem,5.6vw,4.25rem)] font-medium leading-[1] tracking-[-0.05em]">
               <RiseLine words={['The', 'equity', 'exchange']} />
-              <RiseLine words={['for', 'the', 'on-chain', 'era.']} className="text-brand" />
+              <RiseLine words={['for', 'the', 'on-chain', 'era.']} className="text-fg-muted" />
             </h1>
             <motion.p variants={rise} className="mt-6 max-w-[46ch] text-[17px] leading-[1.45] tracking-[-0.01em] text-fg-secondary">Subscribe to tokenised equity with your Stellar wallet, then trade it in a live order book. Every trade settles atomically on-chain.</motion.p>
           </motion.div>
-          <div className="hidden lg:block"><TradePreview /></div>
-
-          <motion.div variants={stagger} initial="hidden" animate="show" className="flex flex-wrap items-center justify-between gap-4 lg:col-span-2 lg:mt-2">
+          
+          <motion.div variants={stagger} initial="hidden" animate="show" className="flex flex-wrap items-center justify-between gap-4 lg:mt-0">
             <motion.div variants={rise} className="flex flex-wrap items-center gap-3">
               <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}>
                 <Link href="/register" className="group relative inline-flex h-12 items-center gap-2 overflow-hidden rounded-sm bg-brand px-5 text-[15px] font-medium text-on-brand shadow-[inset_0_1px_0_rgb(255_255_255/.45),0_8px_22px_rgb(167_252_0/.18)] transition-colors hover:bg-brand-shade-1">
@@ -104,6 +109,7 @@ export function Hero() {
               </div>
             </motion.div>
           </motion.div>
+        <ProductWindow />
         </motion.div>
       </section>
       <section aria-label="Built on" className="border-b border-border">
