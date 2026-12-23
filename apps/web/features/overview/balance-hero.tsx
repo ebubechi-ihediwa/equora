@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { useWallet } from '@/features/wallet/hooks/use-wallet';
 import { dusd } from '@/features/market/format';
 import { useFaucetMutation, type PortfolioDto } from '@/features/market/market-api';
+import { ScopeNote } from './scope-note';
+import type { usePortfolioScope } from './use-portfolio-scope';
 
 export function sums(data: PortfolioDto | undefined) {
   const cash = data?.funds.reduce((a, f) => a + BigInt(f.dusd), 0n) ?? 0n;
@@ -15,13 +17,13 @@ export function sums(data: PortfolioDto | undefined) {
 }
 
 /** Balance first: the number people open the page for, with its breakdown and the two actions that change it. */
-export function BalanceHero({ data, loading }: { data: PortfolioDto | undefined; loading: boolean }) {
+export function BalanceHero({ data, loading, scope }: { data: PortfolioDto | undefined; loading: boolean; scope: ReturnType<typeof usePortfolioScope> }) {
   const w = useWallet();
   const [faucet, { isLoading }] = useFaucetMutation();
   const { cash, value, total, held } = sums(data);
   const words = assetWordsFor(data?.holdings.map((h) => h.company.assetClass) ?? []);
   const cells: [string, string, string][] = [
-    ['Cash', dusd(cash), 'DUSD in your wallet'],
+    ['Cash', dusd(cash), scope.address ? 'DUSD in this wallet' : 'DUSD in your wallets'],
     [words.units.charAt(0).toUpperCase() + words.units.slice(1), held ? dusd(value) : '—', 'At offering price'],
     [`${words.entities} held`, String(held), held === 1 ? words.entity.toLowerCase() : words.entities.toLowerCase()],
   ];
@@ -31,6 +33,7 @@ export function BalanceHero({ data, loading }: { data: PortfolioDto | undefined;
         <div>
           <p className="text-body-sm text-fg-muted">Total balance</p>
           <p className="num mt-1 text-[clamp(2.25rem,4.5vw,3.25rem)] font-medium leading-none tracking-[-0.03em]" aria-live="polite">{loading ? '—' : dusd(total)}</p>
+          <ScopeNote s={scope} />
           <p className="mt-2 text-label text-fg-tertiary">Read from the Stellar ledger. Holdings are valued at their offering price, not a market price.</p>
         </div>
         <div className="flex flex-wrap gap-2">

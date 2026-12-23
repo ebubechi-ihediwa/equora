@@ -8,16 +8,19 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/shared/states
 import { PageHeader } from '@/components/shared/page-header';
 import { Stat } from '@/components/shared/stat';
 import { dusd, shares } from '@/features/market/format';
-import { usePortfolioQuery } from '@/features/market/market-api';
+import { ScopeNote } from '@/features/overview/scope-note';
+import { usePortfolioScope } from '@/features/overview/use-portfolio-scope';
 
 export default function PortfolioPage() {
-  const { data, isLoading, error, refetch } = usePortfolioQuery();
+  const scope = usePortfolioScope();
+  const { data, isLoading, error, refetch } = scope;
   const w = assetWordsFor(data?.holdings.map((h) => h.company.assetClass) ?? []);
   const total = data?.holdings.reduce((a, h) => a + BigInt(h.referenceValue), 0n) ?? 0n;
   const cash = data?.funds.reduce((a, f) => a + BigInt(f.dusd), 0n) ?? 0n;
   return (
     <>
       <PageHeader title="Portfolio" description="Balances are read from Stellar Testnet — the chain is the source of truth." />
+      <ScopeNote s={scope} />
       {isLoading ? <LoadingState label="Reading balances from the chain" /> : error ? <ErrorState message="Could not read on-chain balances." onRetry={refetch} /> : !data?.holdings.length ? (
         <EmptyState icon={PieChart} title="Your portfolio is empty" description="Tokens you acquire appear here, reconciled against on-chain balances." action={<Button asChild><Link href="/discover">Explore offerings</Link></Button>} />
       ) : (
