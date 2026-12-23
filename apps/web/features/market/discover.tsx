@@ -7,7 +7,7 @@ import { SearchInput } from '@/components/ui/search-input';
 import { AssetCard, AssetRow, Carousel, LogoTile, Panel } from '@/components/shared/asset';
 import { EmptyState, ErrorState } from '@/components/shared/states';
 import { useListCompaniesQuery } from '@/features/companies/companies-api';
-import { formatDisplay, PAYMENT_DECIMALS } from '@equora/shared';
+import { formatDisplay, PAYMENT_DECIMALS, assetWords } from '@equora/shared';
 import { cn } from '@/lib/utils';
 import { date, dusd } from './format';
 import { RwaCatalog } from './rwa-catalog';
@@ -49,7 +49,7 @@ export function Discover() {
         <Carousel title="Open offerings">
           {offerings.map((o, i) => (
             <AssetCard key={o.id} highlight={i === 0} logo={<LogoTile name={o.company.name} src={o.company.logoUrl} />} name={o.company.name}
-              facts={<>{dusd(o.pricePerShare)} / share <span className="text-fg-disabled">|</span> {fundedPercent(o)}% funded</>}
+              facts={<>{dusd(o.pricePerShare)} / {assetWords(o.company.assetClass).unit} <span className="text-fg-disabled">|</span> {fundedPercent(o)}% funded</>}
               actions={<><Button asChild size="sm" className="w-full"><Link href={`/offerings/${o.id}`}>Invest</Link></Button><Button asChild size="sm" variant="secondary" className="w-full"><Link href={`/companies/${o.company.slug}`}>Learn more</Link></Button></>} />
           ))}
         </Carousel>

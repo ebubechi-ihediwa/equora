@@ -1,4 +1,5 @@
 'use client';
+import { assetWords, type AssetWords } from '@equora/shared';
 import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -14,10 +15,10 @@ import { useGetCompanyQuery, type CompanyDetail, type OfferingDto } from '@/feat
 
 const BASE_SECTIONS: [string, string][] = [['overview', 'Overview'], ['offerings', 'Offerings'], ['risks', 'Risks'], ['controls', 'Controls'], ['contracts', 'Smart contracts']];
 
-const FAQ = [
-  { q: 'What is an Equora equity token?', a: 'A demonstration token for a fictional company on Stellar Testnet. It has an on-chain allowlist and minter-only issuance. It confers no legal ownership.' },
-  { q: 'How does a subscription work?', a: 'You sign one transaction in your own wallet. The offering contract moves DUSD to the issuer and mints the shares to you in the same call.' },
-  { q: 'Who can hold these shares?', a: 'Only wallets approved as eligible demo investors. The check is enforced by the token contract, not by a database flag.' },
+const faq = (w: AssetWords) => [
+  { q: `What is an Equora ${w.tokenKind.toLowerCase()}?`, a: `A demonstration token for ${w.entity === 'Asset' ? 'a demo asset' : 'a fictional company'} on Stellar Testnet. It has an on-chain allowlist and minter-only issuance. It confers no legal ownership${w.entity === 'Asset' ? ' and is not backed by the real asset' : ''}.` },
+  { q: 'How does a subscription work?', a: `You sign one transaction in your own wallet. The offering contract moves DUSD to the issuer and mints the ${w.units} to you in the same call.` },
+  { q: `Who can hold these ${w.units}?`, a: 'Only wallets approved as eligible demo investors. The check is enforced by the token contract, not by a database flag.' },
 ];
 
 const h2 = 'text-[20px] font-semibold leading-[1.5] text-fg';
@@ -28,7 +29,7 @@ function Figure({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 /** The 400px side panel: a 4px-padded shell, a 156px card with the offering terms, and a full-width CTA. */
-function InvestPanel({ o }: { o: OfferingDto | undefined }) {
+function InvestPanel({ o, w }: { o: OfferingDto | undefined; w: AssetWords }) {
   const funded = o ? fundedPercent(o) : 0;
   return (
     <aside aria-label="Subscribe" className="w-full lg:w-[400px] lg:shrink-0">
@@ -37,29 +38,30 @@ function InvestPanel({ o }: { o: OfferingDto | undefined }) {
         <div className="mt-1 rounded-[8px] bg-surface-card p-4">
           {o ? (
             <>
-              <p className="text-label text-fg-muted">Price per share</p>
+              <p className="text-label text-fg-muted">{w.priceLabel.replace(' / ', ' per ')}</p>
               <p className="num mt-1 text-[28px] font-medium leading-none tracking-[-0.02em]">{dusd(o.pricePerShare)}</p>
               <dl className="mt-4 grid grid-cols-2 gap-3 text-label">
-                <div><dt className="text-fg-muted">Equity offered</dt><dd className="num font-medium text-fg">{pct(o.equityBps)}</dd></div>
+                <div><dt className="text-fg-muted">{w.offered}</dt><dd className="num font-medium text-fg">{pct(o.equityBps)}</dd></div>
                 <div><dt className="text-fg-muted">Closes</dt><dd className="num font-medium text-fg">{date(o.endDate)}</dd></div>
               </dl>
               <div className="mt-4 h-1.5 overflow-hidden rounded-pill bg-surface-deep" role="progressbar" aria-valuenow={funded} aria-valuemin={0} aria-valuemax={100} aria-label={`${funded}% subscribed`}><div className="h-full rounded-pill bg-brand" style={{ width: `${funded}%` }} /></div>
-              <p className="num mt-2 text-label text-fg-muted">{shares(o.availableShares)} of {shares(o.totalShares)} shares available</p>
+              <p className="num mt-2 text-label text-fg-muted">{shares(o.availableShares)} of {shares(o.totalShares)} {w.units} available</p>
             </>
-          ) : <p className="text-body-sm text-fg-tertiary">This company has no public offering yet.</p>}
+          ) : <p className="text-body-sm text-fg-tertiary">This {w.entity.toLowerCase()} has no public offering yet.</p>}
         </div>
       </div>
       {o ? <Link href={`/offerings/${o.id}`} className="mt-3 flex h-[47px] w-full items-center justify-center rounded-[10px] bg-brand text-[18px] font-medium text-on-brand transition-colors hover:bg-brand-shade-1">{o.status === 'OPEN' ? 'Subscribe' : 'View offering'}</Link>
-        : <Link href="/companies" className="mt-3 flex h-[47px] w-full items-center justify-center rounded-[10px] bg-surface-raised text-[18px] font-medium ring-1 ring-inset ring-border">All companies</Link>}
+        : <Link href="/companies" className="mt-3 flex h-[47px] w-full items-center justify-center rounded-[10px] bg-surface-raised text-[18px] font-medium ring-1 ring-inset ring-border">All {w.entities.toLowerCase()}</Link>}
     </aside>
   );
 }
 
 function Detail({ c }: { c: CompanyDetail }) {
+  const w = assetWords(c.assetClass);
   const featured = c.offerings.find((o) => o.status === 'OPEN') ?? c.offerings[0];
   const facts: [string, React.ReactNode][] = [
-    ['Valuation', c.valuation ? dusd(c.valuation, 0) : '—'], ['Stage', c.stage], ['Sector', c.sector],
-    ['Ecosystem', c.ecosystem ?? 'Stellar'], ['Founded', c.foundedYear ?? '—'], ['Status', 'Listed'],
+    [w.valuation, c.valuation ? dusd(c.valuation, 0) : '—'], [w.showStage ? 'Stage' : 'Type', c.stage], ['Sector', c.sector],
+    ['Ecosystem', c.ecosystem ?? 'Stellar'], ...(w.showFounded ? ([['Founded', c.foundedYear ?? '—']] as [string, React.ReactNode][]) : []), ['Status', 'Listed'],
   ];
   return (
     <>
@@ -73,13 +75,13 @@ function Detail({ c }: { c: CompanyDetail }) {
             <h1 className="text-balance text-[clamp(2rem,4vw,2.75rem)] font-semibold leading-[1.2] tracking-[-0.5px]">{c.name}</h1>
           </div>
           <dl className="mt-8 flex flex-wrap gap-x-11 gap-y-5">
-            <Figure label="Valuation (DUSD)" value={c.valuation ? dusd(c.valuation, 0).replace(' DUSD', '') : '—'} />
-            <Figure label="Stage" value={c.stage} />
+            <Figure label={`${w.valuation} (DUSD)`} value={c.valuation ? dusd(c.valuation, 0).replace(' DUSD', '') : '—'} />
+            <Figure label={w.showStage ? 'Stage' : 'Type'} value={c.stage} />
             <Figure label="Sector" value={c.sector} />
             {featured && <Figure label="Offering price" value={dusd(featured.pricePerShare)} />}
           </dl>
         </div>
-        <InvestPanel o={featured} />
+        <InvestPanel o={featured} w={w} />
       </div>
 
       <div className="sticky top-16 z-[15] -mx-[clamp(20px,3vw,40px)] border-b border-border bg-canvas/95 px-[clamp(20px,3vw,40px)] backdrop-blur" role="navigation" aria-label="On this page">
@@ -93,12 +95,12 @@ function Detail({ c }: { c: CompanyDetail }) {
           <div className="space-y-8">
             <div><h2 className={h2}>Overview</h2><p className="mt-3 max-w-3xl text-body text-fg-secondary">{c.description}</p></div>
             <div>
-              <h3 className={h2}>Company facts</h3>
+              <h3 className={h2}>{w.aboutFacts}</h3>
               <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-[12px] bg-border ring-1 ring-inset ring-border md:grid-cols-3">
                 {facts.map(([k, v]) => <div key={k} className="bg-surface-card p-5"><dt className="text-[14px] text-fg-muted">{k}</dt><dd className="num mt-1 text-[22px] font-semibold tracking-[-0.01em]">{v}</dd></div>)}
               </dl>
             </div>
-            <Accordion variant="box" items={FAQ} />
+            <Accordion variant="box" items={faq(w)} />
           </div>
           <div className="space-y-4">
             {c.website && <a href={c.website} target="_blank" rel="noreferrer noopener" className="flex items-center justify-between rounded-[10px] bg-surface-card p-4 text-body-sm ring-1 ring-inset ring-border hover:bg-surface-raised">Company website<ArrowUpRight className="size-4 text-fg-muted" aria-hidden /></a>}
@@ -109,11 +111,11 @@ function Detail({ c }: { c: CompanyDetail }) {
       {c.profile && <ProfileSections p={c.profile} />}
 
       <section id="offerings" className={cn(SECTION, 'border-t border-border')}>
-        <h2 className={h2}>Equity offerings</h2>
+        <h2 className={h2}>{w.offerings}</h2>
         {c.offerings.length === 0 ? <p className="mt-3 text-body-sm text-fg-tertiary">No public offerings yet.</p> : (
           <div className="relative mt-4 overflow-x-auto">
             <table className="w-full min-w-[40rem] text-[14px]">
-              <thead><tr className="text-left text-fg-muted">{['Offering', 'Status', 'Price / share', 'Equity offered', 'Closes', 'Available', ''].map((h, i) => <th key={i} scope="col" className={cn('h-[45px] py-3 pl-2 pr-4 font-normal', i >= 2 && i <= 5 && 'text-right')}>{h || <span className="sr-only">Open</span>}</th>)}</tr></thead>
+              <thead><tr className="text-left text-fg-muted">{['Offering', 'Status', w.priceLabel, w.offered, 'Closes', 'Available', ''].map((h, i) => <th key={i} scope="col" className={cn('h-[45px] py-3 pl-2 pr-4 font-normal', i >= 2 && i <= 5 && 'text-right')}>{h || <span className="sr-only">Open</span>}</th>)}</tr></thead>
               <tbody>{c.offerings.map((o) => (
                 <tr key={o.id} className="border-t border-border hover:bg-surface-card">
                   <td className="py-3.5 pl-2 pr-4 font-medium"><Link href={`/offerings/${o.id}`} className="hover:underline">{o.name}</Link><div className="num text-label text-fg-muted">{o.ticker}</div></td>
@@ -133,7 +135,7 @@ function Detail({ c }: { c: CompanyDetail }) {
       <section id="risks" className={cn(SECTION, 'border-t border-border')}>
         <h2 className={h2}>Risks</h2>
         <div className="mt-3 flex max-w-3xl flex-col gap-3 text-[14px] text-fg-tertiary">
-          <p>This is a demonstration on Stellar Testnet. Companies are fictional and tokens have no monetary value.</p>
+          <p>This is a demonstration on Stellar Testnet. {w.demoNote}</p>
           <p>Prices on Equora come only from settled test trades, and a match is not a trade until the ledger confirms it.</p>
           <p>The platform has not been independently audited. Do not treat anything here as investment advice.</p>
         </div>
@@ -142,7 +144,7 @@ function Detail({ c }: { c: CompanyDetail }) {
       <section id="controls" className={cn(SECTION, 'border-t border-border')}>
         <h2 className={h2}>Controls</h2>
         <div className="mt-4 divide-y divide-border overflow-hidden rounded-[10px] ring-1 ring-inset ring-border">
-          {[['Allowlist', 'Only approved wallets can hold the equity token; the contract refuses other transfers.'], ['Minter-only issuance', 'Shares are minted only by the offering contract during a subscription.'], ['Two-party settlement', 'Buyer and seller each sign their own part; both transfers happen or neither does.'], ['Pause switch', 'The token contract can be paused by its administrator.']].map(([k, v]) => <div key={k} className="grid gap-1 p-5 md:grid-cols-[14rem_1fr]"><p className="text-[16px] font-medium">{k}</p><p className="text-body-sm text-fg-tertiary">{v}</p></div>)}
+          {[['Allowlist', `Only approved wallets can hold the ${w.tokenKind.toLowerCase()}; the contract refuses other transfers.`], ['Minter-only issuance', `${w.units.charAt(0).toUpperCase()}${w.units.slice(1)} are minted only by the offering contract during a subscription.`], ['Two-party settlement', 'Buyer and seller each sign their own part; both transfers happen or neither does.'], ['Pause switch', 'The token contract can be paused by its administrator.']].map(([k, v]) => <div key={k} className="grid gap-1 p-5 md:grid-cols-[14rem_1fr]"><p className="text-[16px] font-medium">{k}</p><p className="text-body-sm text-fg-tertiary">{v}</p></div>)}
         </div>
       </section>
 
@@ -150,7 +152,7 @@ function Detail({ c }: { c: CompanyDetail }) {
         <h2 className={h2}>Smart contracts</h2>
         {c.offerings.every((o) => !o.tokenContractId && !o.offeringContractId) ? <p className="mt-3 text-body-sm text-fg-tertiary">Contracts are deployed when an offering is opened.</p> : (
           <ul className="mt-4 space-y-3">
-            {c.offerings.flatMap((o) => [['Equity token', o.tokenContractId, o.ticker], ['Offering', o.offeringContractId, o.ticker]] as const).filter(([, id]) => id).map(([k, id, t]) => (
+            {c.offerings.flatMap((o) => [[w.tokenKind, o.tokenContractId, o.ticker], ['Offering', o.offeringContractId, o.ticker]] as const).filter(([, id]) => id).map(([k, id, t]) => (
               <li key={`${t}-${k}`} className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] bg-surface-card p-4 ring-1 ring-inset ring-border">
                 <span className="text-body-sm font-medium">{k} <span className="num text-fg-muted">· {t}</span></span>
                 <a href={expertContract(id as string)} target="_blank" rel="noreferrer noopener" className="num flex items-center gap-1 text-label text-brand hover:underline">{(id as string).slice(0, 8)}…{(id as string).slice(-8)}<ArrowUpRight className="size-3.5" aria-hidden /></a>

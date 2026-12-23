@@ -40,22 +40,22 @@ const U = 10_000_000n; // DUSD base units per 1.00
 const admin = await prisma.user.findUniqueOrThrow({ where: { email: 'admin@equora.demo' } });
 const issuer = await prisma.user.findUniqueOrThrow({ where: { email: 'issuer@astra-robotics.demo' } });
 const demo = [
-  { slug: 'astra-robotics', name: 'Astra Robotics', sector: 'Robotics', stage: 'Series A', founded: 2021, valuation: 25_000_000n, ticker: 'ASTRA', price: 25n * U, total: 100_000n, min: 10n, max: 5_000n, bps: 1000,
+  { assetClass: 'EQUITY' as const, slug: 'astra-robotics', name: 'Astra Robotics', sector: 'Robotics', stage: 'Series A', founded: 2021, valuation: 25_000_000n, ticker: 'ASTRA', price: 25n * U, total: 100_000n, min: 10n, max: 5_000n, bps: 1000,
     description: 'Fictional demo company building warehouse automation robots. Not a real business; shares are demo tokens with no value.' },
-  { slug: 'nova-infrastructure', name: 'Nova Infrastructure', sector: 'Infrastructure', stage: 'Seed', founded: 2022, valuation: 20_000_000n, ticker: 'NOVA', price: 40n * U, total: 50_000n, min: 5n, max: 2_500n, bps: 1000,
+  { assetClass: 'EQUITY' as const, slug: 'nova-infrastructure', name: 'Nova Infrastructure', sector: 'Infrastructure', stage: 'Seed', founded: 2022, valuation: 20_000_000n, ticker: 'NOVA', price: 40n * U, total: 50_000n, min: 5n, max: 2_500n, bps: 1000,
     description: 'Fictional demo company developing modular energy and data infrastructure. Not a real business; shares are demo tokens with no value.' },
-  { slug: 'vertex-ai', name: 'Vertex AI', sector: 'Artificial Intelligence', stage: 'Series B', founded: 2020, valuation: 150_000_000n, ticker: 'VERT', price: 15n * U, total: 200_000n, min: 20n, max: 10_000n, bps: 200,
+  { assetClass: 'EQUITY' as const, slug: 'vertex-ai', name: 'Vertex AI', sector: 'Artificial Intelligence', stage: 'Series B', founded: 2020, valuation: 150_000_000n, ticker: 'VERT', price: 15n * U, total: 200_000n, min: 20n, max: 10_000n, bps: 200,
     description: 'Fictional demo company building decision-support models for logistics. Not a real business; shares are demo tokens with no value.' },
   // A demo copy of a commodity-backed token, modelled on the gold gram token that mintx.co issues on Stellar mainnet. Not that token and not backed by anything.
-  { slug: 'demo-gold-gram', name: 'Demo Gold Gram', sector: 'Commodities', stage: 'Demo asset', founded: null, valuation: 10_000_000n, ticker: 'DGOLD', price: 100n * U, total: 100_000n, min: 1n, max: 10_000n, bps: 10_000,
+  { slug: 'demo-gold-gram', name: 'Demo Gold Gram', sector: 'Commodities', stage: 'Demo asset', founded: null, valuation: 10_000_000n, ticker: 'DGOLD', assetClass: 'COMMODITY' as const, price: 100n * U, total: 100_000n, min: 1n, max: 10_000n, bps: 10_000,
     description: 'Demo token that stands in for one gram of gold, modelled on the commodity-backed gold token mintx.co issues on Stellar mainnet. It is not that token, is not backed by any gold, is not redeemable, and has no value.' },
 ];
 const now = new Date(), end = new Date(now.getTime() + 365 * 86_400_000);
 for (const d of demo) {
   const owner = d.ticker === 'ASTRA' ? issuer : admin;
   const company = await prisma.company.upsert({
-    where: { slug: d.slug }, update: { logoUrl: `/logos/${d.slug}.svg`, profile: DEMO_PROFILES[d.slug] as object },
-    create: { slug: d.slug, logoUrl: `/logos/${d.slug}.svg`, profile: DEMO_PROFILES[d.slug] as object, name: d.name, description: d.description, sector: d.sector, stage: d.stage, ecosystem: 'Stellar', foundedYear: d.founded, valuation: d.valuation * U, status: 'APPROVED', isDemo: true, createdById: owner.id, submittedAt: now, reviewNote: 'Seeded demo company' },
+    where: { slug: d.slug }, update: { assetClass: d.assetClass, logoUrl: `/logos/${d.slug}.svg`, profile: DEMO_PROFILES[d.slug] as object },
+    create: { slug: d.slug, assetClass: d.assetClass, logoUrl: `/logos/${d.slug}.svg`, profile: DEMO_PROFILES[d.slug] as object, name: d.name, description: d.description, sector: d.sector, stage: d.stage, ecosystem: 'Stellar', foundedYear: d.founded, valuation: d.valuation * U, status: 'APPROVED', isDemo: true, createdById: owner.id, submittedAt: now, reviewNote: 'Seeded demo company' },
   });
   await prisma.companyMember.upsert({ where: { companyId_userId: { companyId: company.id, userId: owner.id } }, update: {}, create: { companyId: company.id, userId: owner.id } });
   const c = dep.offerings[d.ticker];

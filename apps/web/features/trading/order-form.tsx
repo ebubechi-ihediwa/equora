@@ -12,7 +12,7 @@ const PRICE = /^\d{1,9}(\.\d{1,7})?$/;
 const QTY = /^[1-9]\d{0,9}$/;
 
 /** Limit orders only. Review before submit; quantity committed to a match cannot be cancelled. */
-export function OrderForm({ offeringId, ticker, refPrice }: { offeringId: string; ticker: string; refPrice: string }) {
+export function OrderForm({ offeringId, ticker, refPrice, units = 'shares' }: { offeringId: string; ticker: string; refPrice: string; units?: string }) {
   const w = useWallet();
   const { data: av } = useAvailabilityQuery({ id: offeringId, wallet: w.address ?? '' }, { skip: !w.address || !w.isVerified, pollingInterval: 20000 });
   const [create, { isLoading }] = useCreateOrderMutation();
@@ -57,7 +57,7 @@ export function OrderForm({ offeringId, ticker, refPrice }: { offeringId: string
           </div>
           <button type="button" onClick={flip} aria-label={`Switch to ${side === 'BUY' ? 'sell' : 'buy'}`} className="absolute left-1/2 top-1/2 z-10 flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-pill border-[3px] border-surface-card bg-surface-raised text-fg"><ArrowDownUp className="size-4" aria-hidden /></button>
           <div className={`${box} mt-0.5 rounded-b-card`}>
-            <div className="min-w-0 flex-1"><label htmlFor="o-qty" className="text-[14px] font-medium text-fg-muted">Quantity (shares)</label>
+            <div className="min-w-0 flex-1"><label htmlFor="o-qty" className="text-[14px] font-medium text-fg-muted">Quantity ({units})</label>
               <input id="o-qty" className={inputCls} inputMode="numeric" placeholder="0" disabled={!ready} aria-invalid={(!!qty && !okQty) || over} value={qty} onChange={(e) => { setQty(e.target.value.trim()); setReview(false); }} /></div>
             <span className={pill}>{ticker}</span>
           </div>
@@ -65,8 +65,8 @@ export function OrderForm({ offeringId, ticker, refPrice }: { offeringId: string
         <p className="num mt-3 text-label text-fg-muted">
           {ready ? (av ? (side === 'BUY' ? `Available: ${dusd(av.dusdAvailable)}` : `Available: ${shares(av.sharesAvailable)} ${ticker}`) : 'Reading on-chain balance…') : `Offering price ${dusd(refPrice)}`}
         </p>
-        {qty && !okQty && <p role="alert" className="mt-1 text-label text-danger-fg">Enter a whole number of shares.</p>}
-        {over && <p role="alert" className="mt-1 text-label text-danger-fg">{side === 'BUY' ? 'Exceeds your available DUSD.' : 'Exceeds your available shares.'}</p>}
+        {qty && !okQty && <p role="alert" className="mt-1 text-label text-danger-fg">Enter a whole number of {units}.</p>}
+        {over && <p role="alert" className="mt-1 text-label text-danger-fg">{side === 'BUY' ? 'Exceeds your available DUSD.' : `Exceeds your available ${units}.`}</p>}
         <div className="mt-3 flex justify-between text-body-sm font-medium"><span className="text-fg-muted">Estimated total</span><span className="num">{total !== null ? dusd(total) : '—'}</span></div>
         {!review ? (
           <button type="submit" disabled={ready && (!okQty || !okPrice || over)} className="mt-4 flex h-[52px] w-full items-center justify-center rounded-[8px] bg-fg text-[18px] font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-40">{ready ? 'Review order' : 'Connect wallet'}</button>

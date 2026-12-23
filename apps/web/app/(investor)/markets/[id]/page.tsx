@@ -1,4 +1,5 @@
 'use client';
+import { assetWords } from '@equora/shared';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -65,14 +66,14 @@ export default function MarketPage() {
         </section>
       </div>
 
-      <div className="xl:sticky xl:top-[50px] xl:col-start-2 xl:row-span-2 xl:row-start-1"><OrderForm offeringId={id} ticker={m.ticker} refPrice={m.offeringPrice} /></div>
+      <div className="xl:sticky xl:top-[50px] xl:col-start-2 xl:row-span-2 xl:row-start-1"><OrderForm offeringId={id} ticker={m.ticker} refPrice={m.offeringPrice} units={assetWords(m.company.assetClass).units} /></div>
 
       <div className="flex min-w-0 flex-col gap-4 xl:col-start-1">
         {company && <DetailCard title="About"><p className="text-body-sm text-fg-secondary">{company.description}</p><p className="text-label text-fg-muted">{company.sector} · {company.stage}</p></DetailCard>}
         <DetailCard title="Statistics">
           <KeyValueRows className="grid gap-x-6 sm:grid-cols-2" rows={[
             ['Offering price', dusd(m.offeringPrice)], ['Best bid', m.bestBid ? dusd(m.bestBid) : '—'], ['Best ask', m.bestAsk ? dusd(m.bestAsk) : '—'], ['Settled trades (24h)', String(m.trades24h)],
-            ['Shares traded (24h)', m.trades24h ? shares(m.volume24hShares) : '—'], ['Volume (24h)', m.trades24h ? dusd(m.volume24hValue, 0) : '—'],
+            [`${assetWords(m.company.assetClass).units.replace(/^./, (c) => c.toUpperCase())} traded (24h)`, m.trades24h ? shares(m.volume24hShares) : '—'], ['Volume (24h)', m.trades24h ? dusd(m.volume24hValue, 0) : '—'],
           ]} />
         </DetailCard>
         <OrderBook id={id} />

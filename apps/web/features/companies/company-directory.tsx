@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { SearchInput } from '@/components/ui/search-input';
 import { Avatar, Pager, StatusPill } from '@/components/shared/listing';
 import { EmptyState, ErrorState } from '@/components/shared/states';
-import { formatDisplay, PAYMENT_DECIMALS } from '@equora/shared';
+import { formatDisplay, PAYMENT_DECIMALS, assetWords } from '@equora/shared';
 import { cn } from '@/lib/utils';
 import { useListCompaniesQuery, type CompanyDto } from './companies-api';
 
@@ -23,6 +23,7 @@ function Row({ k, children }: { k: string; children: React.ReactNode }) {
 }
 
 function CompanyCard({ c }: { c: CompanyDto }) {
+  const w = assetWords(c.assetClass);
   return (
     <Link href={`/companies/${c.slug}`} className="group flex h-full flex-col rounded-[8px] bg-surface-card p-5 ring-1 ring-inset ring-border transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-surface-raised">
       <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
@@ -33,12 +34,12 @@ function CompanyCard({ c }: { c: CompanyDto }) {
         <span className="shrink-0 text-micro text-fg-muted">{c.sector}</span>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-4">
-        <div><p className="text-micro text-fg-muted">Valuation (DUSD)</p><p className="num mt-1 text-[22px] font-medium leading-none tracking-[-0.02em]">{c.valuation ? formatDisplay(BigInt(c.valuation), PAYMENT_DECIMALS, 0) : '—'}</p></div>
-        <div><p className="text-micro text-fg-muted">Stage</p><p className="mt-1 text-[22px] font-medium leading-none tracking-[-0.02em]">{c.stage}</p></div>
+        <div><p className="text-micro text-fg-muted">{w.valuation} (DUSD)</p><p className="num mt-1 text-[22px] font-medium leading-none tracking-[-0.02em]">{c.valuation ? formatDisplay(BigInt(c.valuation), PAYMENT_DECIMALS, 0) : '—'}</p></div>
+        <div><p className="text-micro text-fg-muted">{w.showStage ? 'Stage' : 'Type'}</p><p className="mt-1 text-[22px] font-medium leading-none tracking-[-0.02em]">{c.stage}</p></div>
       </div>
       <dl className="mt-5 space-y-2.5 border-t border-border pt-4">
         <Row k="Ecosystem">{c.ecosystem ?? 'Stellar'}</Row>
-        {c.foundedYear ? <Row k="Founded">{c.foundedYear}</Row> : null}
+        {w.showFounded && c.foundedYear ? <Row k="Founded">{c.foundedYear}</Row> : null}
         <Row k="Status"><StatusPill tone="success">Listed</StatusPill></Row>
       </dl>
     </Link>

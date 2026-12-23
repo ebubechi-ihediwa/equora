@@ -1,4 +1,5 @@
 'use client';
+import { assetWords } from '@equora/shared';
 import { Landmark } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -15,7 +16,7 @@ export function fundedPercent(o: Pick<OfferingDto, 'totalShares' | 'availableSha
 }
 
 export function OfferingCard({ o }: { o: OfferingDto }) {
-  const funded = fundedPercent(o);
+  const funded = fundedPercent(o), w = assetWords(o.company.assetClass);
   return (
     <Card>
       <div className="flex items-start justify-between gap-3">
@@ -26,13 +27,13 @@ export function OfferingCard({ o }: { o: OfferingDto }) {
         <StatusBadge status={o.status} />
       </div>
       <dl className="grid grid-cols-3 gap-3 text-body-sm">
-        <div><dt className="text-label text-fg-muted">Price / share</dt><dd className="num font-medium">{dusd(o.pricePerShare)}</dd></div>
-        <div><dt className="text-label text-fg-muted">Equity offered</dt><dd className="num font-medium">{pct(o.equityBps)}</dd></div>
+        <div><dt className="text-label text-fg-muted">{w.priceLabel}</dt><dd className="num font-medium">{dusd(o.pricePerShare)}</dd></div>
+        <div><dt className="text-label text-fg-muted">{w.offered}</dt><dd className="num font-medium">{pct(o.equityBps)}</dd></div>
         <div><dt className="text-label text-fg-muted">Closes</dt><dd className="num font-medium">{date(o.endDate)}</dd></div>
       </dl>
       <div className="space-y-1.5">
         <Progress value={funded} aria-label={`${funded}% subscribed`} />
-        <p className="num text-label text-fg-muted">{shares(o.availableShares)} of {shares(o.totalShares)} shares available</p>
+        <p className="num text-label text-fg-muted">{shares(o.availableShares)} of {shares(o.totalShares)} {w.units} available</p>
       </div>
       <Button asChild size="sm"><Link href={`/offerings/${o.id}`}>View offering</Link></Button>
     </Card>

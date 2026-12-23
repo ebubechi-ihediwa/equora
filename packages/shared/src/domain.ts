@@ -45,3 +45,24 @@ export interface WalletDto {
   isVerified: boolean;
   createdAt: string;
 }
+
+export const ASSET_CLASSES = ['EQUITY', 'COMMODITY'] as const;
+export type AssetClass = (typeof ASSET_CLASSES)[number];
+
+/** The words used for a listed token. Equity says company, shares and valuation; a commodity token says asset, tokens and total value. */
+export interface AssetWords {
+  entity: string; entities: string; unit: string; units: string; priceLabel: string; offered: string; offerings: string; tokenKind: string;
+  valuation: string; showStage: boolean; showFounded: boolean; aboutFacts: string; demoNote: string;
+}
+const WORDS: Record<AssetClass, AssetWords> = {
+  EQUITY: {
+    entity: 'Company', entities: 'Companies', unit: 'share', units: 'shares', priceLabel: 'Price / share', offered: 'Equity offered', offerings: 'Equity offerings', tokenKind: 'Equity token',
+    valuation: 'Valuation', showStage: true, showFounded: true, aboutFacts: 'Company facts', demoNote: 'Companies are fictional and tokens have no monetary value.',
+  },
+  COMMODITY: {
+    entity: 'Asset', entities: 'Assets', unit: 'token', units: 'tokens', priceLabel: 'Price / token', offered: 'Supply offered', offerings: 'Token offerings', tokenKind: 'Commodity token',
+    valuation: 'Total value', showStage: false, showFounded: false, aboutFacts: 'Asset facts', demoNote: 'This asset is a demo and the token has no monetary value.',
+  },
+};
+/** Anything that is not recognised reads as equity, the original and default meaning. */
+export const assetWords = (c: string | null | undefined): AssetWords => WORDS[c === 'COMMODITY' ? 'COMMODITY' : 'EQUITY'];

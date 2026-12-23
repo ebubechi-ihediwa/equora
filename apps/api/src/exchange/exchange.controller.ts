@@ -28,7 +28,7 @@ export class MarketsController {
         this.prisma.order.findFirst({ where: { offeringId: o.id, side: 'SELL', status: { in: ['OPEN', 'PARTIALLY_FILLED'] } }, orderBy: { limitPrice: 'asc' } }),
       ]);
       return {
-        offeringId: o.id, ticker: o.ticker, name: o.name, company: { name: o.company.name, slug: o.company.slug, sector: o.company.sector, logoUrl: o.company.logoUrl },
+        offeringId: o.id, ticker: o.ticker, name: o.name, company: { name: o.company.name, slug: o.company.slug, sector: o.company.sector, assetClass: o.company.assetClass, logoUrl: o.company.logoUrl },
         offeringPrice: o.pricePerShare, lastTradePrice: last?.executionPrice ?? null, bestBid: bid?.limitPrice ?? null, bestAsk: ask?.limitPrice ?? null,
         volume24hShares: vol.reduce((a, t) => a + t.quantity, 0n), volume24hValue: vol.reduce((a, t) => a + t.totalAmount, 0n), trades24h: vol.length,
         indicativePriceSource: last ? 'LAST_SETTLED_TRADE' : 'OFFERING_PRICE',

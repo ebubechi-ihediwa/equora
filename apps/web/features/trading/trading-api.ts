@@ -1,7 +1,7 @@
 import { api } from '@/store/api';
 
 export interface MarketDto {
-  offeringId: string; ticker: string; name: string; company: { name: string; slug: string; sector: string; logoUrl: string | null };
+  offeringId: string; ticker: string; name: string; company: { name: string; slug: string; sector: string; assetClass?: string; logoUrl: string | null };
   offeringPrice: string; lastTradePrice: string | null; bestBid: string | null; bestAsk: string | null;
   volume24hShares: string; volume24hValue: string; trades24h: number; indicativePriceSource: 'LAST_SETTLED_TRADE' | 'OFFERING_PRICE';
 }
