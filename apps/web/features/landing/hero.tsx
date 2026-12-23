@@ -1,6 +1,6 @@
 'use client';
 import { ArrowRight, CandlestickChart, ChevronLeft, ChevronRight, Copy, Lock, PanelLeft, RotateCw, ScrollText, Share, ShieldCheck } from 'lucide-react';
-import { motion, MotionConfig, useScroll, useTransform, type Variants } from 'motion/react';
+import { motion, MotionConfig, useReducedMotion, useScroll, useTransform, type Variants } from 'motion/react';
 import Link from 'next/link';
 import { useRef } from 'react';
 
@@ -23,8 +23,12 @@ function RiseLine({ words, className }: { words: string[]; className?: string })
   );
 }
 
-/** Braided ribbons: draw in once, then drift with scroll (parallax). Decorative. */
+/** One ribbon outline. `k` shifts the control points so two phases of the same ribbon can morph into each other. */
+const ribbon = (i: number, k: number) => `M-20 ${230 - i * 14} C ${260 + k * 60} ${40 + i * 18 + k * 70}, ${520 - k * 70} ${330 - i * 10 - k * 80}, 760 ${160 + i * 8 + k * 30} S ${1220 + k * 50} ${20 + i * 22 - k * 50}, 1480 ${170 - i * 12 + k * 20}`;
+
+/** Braided ribbons: draw in once, then flow continuously (a slow morph) and drift with scroll. Decorative. */
 function Ribbons({ scrollY }: { scrollY: ReturnType<typeof useScroll>['scrollYProgress'] }) {
+  const still = useReducedMotion();
   const y = useTransform(scrollY, [0, 1], [0, 70]);
   return (
     <motion.svg aria-hidden style={{ y }} viewBox="0 0 1440 320" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-[12rem] h-56 w-full opacity-70 sm:bottom-[13rem] sm:h-72">
@@ -33,8 +37,9 @@ function Ribbons({ scrollY }: { scrollY: ReturnType<typeof useScroll>['scrollYPr
         <linearGradient id="rb2" x1="1" x2="0"><stop offset="0" stopColor="var(--color-accent)" stopOpacity="0" /><stop offset=".5" stopColor="var(--color-accent-300)" stopOpacity=".4" /><stop offset="1" stopColor="var(--color-brand)" stopOpacity=".35" /></linearGradient>
       </defs>
       {[0, 1, 2, 3, 4].map((i) => (
-        <motion.path key={i} d={`M-20 ${230 - i * 14} C 260 ${40 + i * 18}, 520 ${330 - i * 10}, 760 ${160 + i * 8} S 1220 ${20 + i * 22}, 1480 ${170 - i * 12}`} fill="none" stroke={i % 2 ? 'url(#rb2)' : 'url(#rb1)'} strokeWidth={22 - i * 3} strokeLinecap="round"
-          initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ duration: 1.8, delay: 0.3 + i * 0.12, ease: EASE }} />
+        <motion.path key={i} d={ribbon(i, 0)} fill="none" stroke={i % 2 ? 'url(#rb2)' : 'url(#rb1)'} strokeWidth={22 - i * 3} strokeLinecap="round"
+          initial={{ pathLength: 0, opacity: 0 }} animate={still ? { pathLength: 1, opacity: 1 } : { pathLength: 1, opacity: 1, d: [ribbon(i, 0), ribbon(i, 1), ribbon(i, -0.6), ribbon(i, 0)] }}
+          transition={{ pathLength: { duration: 1.8, delay: 0.3 + i * 0.12, ease: EASE }, opacity: { duration: 1.2, delay: 0.3 + i * 0.12 }, d: { duration: 9 + i * 1.7, delay: 1.2, ease: 'easeInOut', repeat: Infinity } }} />
       ))}
     </motion.svg>
   );
