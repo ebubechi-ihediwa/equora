@@ -1,6 +1,6 @@
 'use client';
 import { AnimatePresence, motion, MotionConfig, useScroll, useSpring } from 'motion/react';
-import { ArrowUpRight, Menu, Plus, X } from 'lucide-react';
+import { ArrowUpRight, Check, ChevronRight, Copy, Menu, Minus, Plus, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -9,21 +9,77 @@ import { WalletButton } from '@/features/wallet/components/wallet-button';
 import { homeForRoles } from '@/store/auth-slice';
 import { useAppSelector } from '@/store/hooks';
 import { cn } from '@/lib/utils';
-import { NAV_MENUS, type NavItem } from './nav-data';
+import { NAV_MENUS, type NavAside, type NavItem, type NavMenu } from './nav-data';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-function ItemLink({ item, onNavigate }: { item: NavItem; onNavigate: () => void }) {
+function ItemLink({ item, onNavigate, mega }: { item: NavItem; onNavigate: () => void; mega?: boolean }) {
   const inner = (
     <>
-      <span className="flex items-center gap-1 text-body-sm font-medium text-fg">{item.label}{item.external && <ArrowUpRight className="size-3.5 text-fg-muted" aria-hidden />}</span>
-      <span className="text-label text-fg-muted">{item.hint}</span>
+      <span className={cn('flex items-center gap-1 font-medium', mega ? 'text-[16px] text-brand group-hover/it:underline' : 'text-body-sm text-fg')}>{item.label}{item.external && <ArrowUpRight className="size-3.5 opacity-70" aria-hidden />}</span>
+      <span className={cn('text-fg-tertiary', mega ? 'text-body-sm' : 'text-label')}>{item.hint}</span>
     </>
   );
-  const cls = 'flex flex-col gap-0.5 rounded-md px-3 py-2.5 transition-colors hover:bg-surface-raised focus-visible:bg-surface-raised';
+  const cls = mega ? 'group/it flex flex-col gap-0.5 py-2' : 'flex flex-col gap-0.5 rounded-md px-3 py-2.5 transition-colors hover:bg-surface-raised focus-visible:bg-surface-raised';
   return item.external
     ? <a href={item.href} target="_blank" rel="noreferrer" className={cls} onClick={onNavigate}>{inner}</a>
     : <Link href={item.href} className={cls} onClick={onNavigate}>{inner}</Link>;
+}
+
+function CopyBox({ value, label }: { value: string; label: string }) {
+  const [done, setDone] = useState(false);
+  const copy = () => { void navigator.clipboard?.writeText(value).then(() => { setDone(true); setTimeout(() => setDone(false), 1600); }).catch(() => undefined); };
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-md bg-code-bg px-3.5 py-3 ring-1 ring-inset ring-border">
+      <code className="num truncate text-body-sm"><span className="text-fg-muted">$ </span>{value.slice(0, 6)}…{value.slice(-6)}</code>
+      <button type="button" onClick={copy} aria-label={label} className="text-fg-muted hover:text-fg">{done ? <Check className="size-4 text-brand" aria-hidden /> : <Copy className="size-4" aria-hidden />}</button>
+    </div>
+  );
+}
+
+function AsideLink({ href, external, onNavigate, className, children }: { href: string; external?: boolean; onNavigate: () => void; className?: string; children: React.ReactNode }) {
+  return external
+    ? <a href={href} target="_blank" rel="noreferrer" onClick={onNavigate} className={className}>{children}</a>
+    : <Link href={href} onClick={onNavigate} className={className}>{children}</Link>;
+}
+
+function Aside({ aside, onNavigate }: { aside: NavAside; onNavigate: () => void }) {
+  const external = aside.external;
+  const href = aside.href;
+  return (
+    <div className="rounded-lg bg-surface-card p-5 ring-1 ring-inset ring-border">
+      <p className="text-body-sm text-fg-tertiary">{aside.eyebrow}</p>
+      {aside.kind === 'code' ? (
+        <div className="mt-3 space-y-3"><CopyBox value={aside.value} label={aside.copyLabel} /><div><AsideLink href={href} external={external} onNavigate={onNavigate} className="text-[16px] font-medium text-brand hover:underline">{aside.title}</AsideLink><p className="text-body-sm text-fg-tertiary">{aside.body}</p></div></div>
+      ) : (
+        <div className="mt-3 space-y-3">
+          <div aria-hidden className="h-24 rounded-md bg-gradient-to-br from-accent/60 via-accent/20 to-brand/30 ring-1 ring-inset ring-white/10" />
+          <div><p className="text-[16px] font-medium">{aside.title}</p><p className="mt-1 text-body-sm text-fg-tertiary">{aside.body}</p></div>
+          <AsideLink href={href} external={external} onNavigate={onNavigate} className="inline-flex items-center gap-1 text-body-sm font-medium text-fg hover:text-brand">{aside.cta}<ChevronRight className="size-4" aria-hidden /></AsideLink>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Full-width mega menu: grouped links, a tinted aside, and a bottom link row. */
+function MegaPanel({ menu, onNavigate }: { menu: NavMenu; onNavigate: () => void }) {
+  return (
+    <div className="mx-auto max-w-[84rem] px-[clamp(20px,3vw,40px)] pb-6 pt-8">
+      <div className="grid gap-x-10 gap-y-8" style={{ gridTemplateColumns: `repeat(${menu.groups.length}, minmax(0, 1fr)) minmax(0, 1.15fr)` }}>
+        {menu.groups.map((g) => (
+          <div key={g.label}>
+            <p className="mb-3 text-body-sm text-fg-muted">{g.label}</p>
+            <ul className="space-y-1.5">{g.items.map((it) => <li key={it.label}><ItemLink item={it} onNavigate={onNavigate} mega /></li>)}</ul>
+          </div>
+        ))}
+        <Aside aside={menu.aside} onNavigate={onNavigate} />
+      </div>
+      <div className="mt-6 border-t border-border pt-4">
+        <Link href={menu.footer.href} onClick={onNavigate} className="inline-flex items-center gap-1 text-body-sm font-medium text-brand hover:underline">{menu.footer.label}<ChevronRight className="size-4" aria-hidden /></Link>
+      </div>
+    </div>
+  );
 }
 
 export function PublicHeader() {
@@ -56,32 +112,23 @@ export function PublicHeader() {
   const hold = (label: string) => { clearTimeout(closeTimer.current); setOpen(label); };
   const release = () => { clearTimeout(closeTimer.current); closeTimer.current = setTimeout(() => setOpen(null), 140); };
   const close = () => { setOpen(null); setSheet(false); };
-  const glass = scrolled || sheet;
+  const glass = scrolled || sheet || open !== null;
+  const openMenu = NAV_MENUS.find((m) => m.label === open);
   const authed = status === 'authenticated' && user;
 
   return (
     <MotionConfig reducedMotion="user">
-      <motion.header ref={barRef} initial={{ y: -24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.5, ease: EASE }}
+      <motion.header ref={barRef} onMouseLeave={release} initial={{ y: -24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.5, ease: EASE }}
         className={cn('fixed inset-x-0 top-0 z-40 transition-[background-color,backdrop-filter,border-color] duration-200', glass ? 'border-b border-border bg-canvas/70 backdrop-blur-xl backdrop-saturate-150' : 'border-b border-transparent bg-transparent')}>
         <div className="mx-auto grid h-16 max-w-[84rem] grid-cols-[auto_1fr] items-center gap-4 px-[clamp(20px,3vw,40px)] md:h-[72px] md:grid-cols-[1fr_auto_1fr]">
           <Link href="/" aria-label="Equora home" className="shrink-0 justify-self-start rounded-sm"><Wordmark /></Link>
 
           <nav aria-label="Primary" className="hidden items-center justify-center gap-1 md:flex lg:gap-3">
             {NAV_MENUS.map((m) => (
-              <div key={m.label} className="relative" onMouseEnter={() => hold(m.label)} onMouseLeave={release}>
-                <button type="button" aria-expanded={open === m.label} aria-haspopup="true" onClick={() => setOpen(open === m.label ? null : m.label)} onFocus={() => hold(m.label)}
-                  className={cn('flex items-center gap-2 rounded-sm px-3 py-2 text-[15px] font-medium transition-colors lg:px-4', open === m.label ? 'text-fg' : 'text-fg-secondary hover:text-fg')}>
-                  {m.label}<motion.span animate={{ rotate: open === m.label ? 45 : 0 }} transition={{ duration: 0.2 }}><Plus className="size-3.5 text-fg-muted" aria-hidden /></motion.span>
-                </button>
-                <AnimatePresence>
-                  {open === m.label && (
-                    <motion.div initial={{ opacity: 0, y: 8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98 }} transition={{ duration: 0.18, ease: EASE }}
-                      className="absolute left-0 top-full z-50 mt-2 w-72 origin-top-left rounded-lg bg-surface-card p-1.5 shadow-overlay ring-1 ring-inset ring-border">
-                      {m.items.map((it) => <ItemLink key={it.label} item={it} onNavigate={close} />)}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
+              <button key={m.label} type="button" aria-expanded={open === m.label} aria-haspopup="true" onMouseEnter={() => hold(m.label)} onClick={() => setOpen(open === m.label ? null : m.label)} onFocus={() => hold(m.label)}
+                className={cn('flex items-center gap-2 rounded-sm px-3 py-2 text-[15px] font-medium transition-colors lg:px-4', open === m.label ? 'bg-surface-raised text-fg' : 'text-fg-secondary hover:text-fg')}>
+                {m.label}{open === m.label ? <Minus className="size-3.5 text-fg-muted" aria-hidden /> : <Plus className="size-3.5 text-fg-muted" aria-hidden />}
+              </button>
             ))}
             <Link href="/companies" className="rounded-sm px-3 py-2 text-[15px] font-medium text-fg-secondary transition-colors hover:text-fg lg:px-4">Companies</Link>
           </nav>
@@ -103,6 +150,16 @@ export function PublicHeader() {
         </div>
 
         <AnimatePresence>
+          {openMenu && (
+            <motion.div key="mega" onMouseEnter={() => hold(openMenu.label)} initial={{ opacity: 0, clipPath: 'inset(0 0 100% 0)' }} animate={{ opacity: 1, clipPath: 'inset(0 0 0% 0)' }} exit={{ opacity: 0, clipPath: 'inset(0 0 100% 0)' }} transition={{ duration: 0.24, ease: EASE }}
+              className="absolute inset-x-0 top-full hidden border-b border-border bg-canvas shadow-overlay md:block">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div key={openMenu.label} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}><MegaPanel menu={openMenu} onNavigate={close} /></motion.div>
+              </AnimatePresence>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <AnimatePresence>
           {sheet && (
             <motion.div initial={{ clipPath: 'inset(0 0 100% 0)' }} animate={{ clipPath: 'inset(0 0 0% 0)' }} exit={{ clipPath: 'inset(0 0 100% 0)' }} transition={{ duration: 0.32, ease: EASE }}
               className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-canvas md:hidden">
@@ -110,7 +167,7 @@ export function PublicHeader() {
                 {NAV_MENUS.map((m, i) => (
                   <motion.li key={m.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 + i * 0.05, duration: 0.3 }}>
                     <p className="mb-1 text-label font-medium uppercase tracking-[0.12em] text-fg-muted">{m.label}</p>
-                    {m.items.map((it) => <ItemLink key={it.label} item={it} onNavigate={close} />)}
+                    {[...new Map(m.groups.flatMap((g) => g.items).map((it) => [it.label, it])).values()].map((it) => <ItemLink key={it.label} item={it} onNavigate={close} />)}
                   </motion.li>
                 ))}
                 <li><Link href="/companies" onClick={close} className="block rounded-md px-3 py-2.5 text-body-sm font-medium">Companies</Link></li>
