@@ -1,6 +1,5 @@
 import { X } from 'lucide-react';
 import Link from 'next/link';
-import { DemoNotice } from '@/components/shared/demo-notice';
 import { Wordmark } from '@/components/shared/logo';
 
 /** Decorative brand panel (no photography: nothing here is a real customer or trade). */
@@ -37,7 +36,6 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <Link href="/" aria-label="Close and return to the home page" className="flex size-10 items-center justify-center rounded-pill text-fg-secondary transition-colors hover:bg-surface-card hover:text-fg"><X className="size-6" aria-hidden /></Link>
         </div>
         <div className="mx-auto flex w-full max-w-[28rem] flex-1 flex-col justify-center gap-7 py-10">{children}</div>
-        <div className="mx-auto w-full max-w-[28rem]"><DemoNotice compact /></div>
       </main>
     </div>
   );

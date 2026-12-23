@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Field } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { DemoNotice } from '@/components/shared/demo-notice';
 import { useWallet } from '@/features/wallet/hooks/use-wallet';
 import { signTransactionXdr, normalizeWalletError } from '@/features/wallet/services/wallet-kit';
 import { dusd, shares as fmtShares } from './format';
@@ -61,7 +60,6 @@ export function SubscribeCard({ o }: { o: OfferingDto }) {
   return (
     <Card>
       <div className="space-y-1"><CardTitle>Subscribe</CardTitle><CardDescription>Buy newly issued demo shares directly from the issuer, paid in DUSD.</CardDescription></div>
-      <DemoNotice compact />
       {!open ? <p className="text-body-sm text-fg-tertiary">This offering is not open for subscription.</p> : !ready ? (
         <div className="space-y-3"><p className="text-body-sm text-fg-tertiary">Connect and verify your Testnet wallet to subscribe.</p><Button onClick={w.open}>Connect wallet</Button></div>
       ) : !mine || mine.eligibilityStatus !== 'APPROVED' ? (

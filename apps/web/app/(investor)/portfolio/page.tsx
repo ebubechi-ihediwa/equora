@@ -3,7 +3,6 @@ import { PieChart } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Table, TBody, Td, Th, THead, Tr } from '@/components/ui/table';
-import { DemoNotice } from '@/components/shared/demo-notice';
 import { EmptyState, ErrorState, LoadingState } from '@/components/shared/states';
 import { PageHeader } from '@/components/shared/page-header';
 import { Stat } from '@/components/shared/stat';
@@ -17,7 +16,6 @@ export default function PortfolioPage() {
   return (
     <>
       <PageHeader title="Portfolio" description="Balances are read from Stellar Testnet — the chain is the source of truth." />
-      <DemoNotice compact />
       {isLoading ? <LoadingState label="Reading balances from the chain" /> : error ? <ErrorState message="Could not read on-chain balances." onRetry={refetch} /> : !data?.holdings.length ? (
         <EmptyState icon={PieChart} title="Your portfolio is empty" description="Shares you acquire appear here, reconciled against on-chain balances." action={<Button asChild><Link href="/discover">Explore offerings</Link></Button>} />
       ) : (

@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { DemoNotice } from '@/components/shared/demo-notice';
 import { PublicHeader } from '@/components/layout/public-header';
 import { Wordmark } from '@/components/shared/logo';
 
@@ -29,7 +28,6 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             ))}
           </div>
           <div className="mt-14 space-y-4 border-t border-border/60 pt-6">
-            <DemoNotice />
             <p className="max-w-3xl text-label text-fg-muted">Equora is a hackathon demo, not a bank, broker or exchange. Companies are fictional; equity tokens and DUSD have no monetary value and confer no legal ownership. Not independently audited.</p>
             <div className="flex items-center justify-between text-label text-fg-muted"><span>© Equora 2026</span><Link href="#main" className="hover:text-fg">Back to top ↑</Link></div>
           </div>

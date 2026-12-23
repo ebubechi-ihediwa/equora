@@ -4,7 +4,6 @@ import { ArrowDownUp } from 'lucide-react';
 import { toast } from 'sonner';
 import { parseUnits, PAYMENT_DECIMALS, totalCost } from '@equora/shared';
 import { Button } from '@/components/ui/button';
-import { DemoNotice } from '@/components/shared/demo-notice';
 import { useWallet } from '@/features/wallet/hooks/use-wallet';
 import { dusd, shares } from '@/features/market/format';
 import { useAvailabilityQuery, useCreateOrderMutation } from './trading-api';
@@ -79,7 +78,6 @@ export function OrderForm({ offeringId, ticker, refPrice }: { offeringId: string
         )}
         {error && <p role="alert" className="mt-3 text-body-sm text-danger-fg">{error}</p>}
       </form>
-      <DemoNotice compact className="mt-4" />
     </div>
   );
 }

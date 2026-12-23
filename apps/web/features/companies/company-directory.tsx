@@ -39,7 +39,7 @@ function CompanyCard({ c }: { c: CompanyDto }) {
       <dl className="mt-5 space-y-2.5 border-t border-border pt-4">
         <Row k="Ecosystem">{c.ecosystem ?? 'Stellar'}</Row>
         {c.foundedYear ? <Row k="Founded">{c.foundedYear}</Row> : null}
-        <Row k="Status">{c.isDemo ? <StatusPill tone="warning">Demo company</StatusPill> : <StatusPill tone="success">Listed</StatusPill>}</Row>
+        <Row k="Status"><StatusPill tone="success">Listed</StatusPill></Row>
       </dl>
     </Link>
   );

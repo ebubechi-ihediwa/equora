@@ -1,5 +1,4 @@
 import { ShieldCheck } from 'lucide-react';
-import { DemoNotice } from '@/components/shared/demo-notice';
 import { useId } from 'react';
 import { Eyebrow, HairCard, Heading, Section } from './primitives';
 import { Reveal } from './reveal';
@@ -42,24 +41,6 @@ export function Trust() {
       </div>
       <p className="mt-4 text-label text-fg-muted">These are design properties, not certifications. Equora is a hackathon demo and has not been independently audited.</p>
 
-      <Reveal className="mt-16">
-        <HairCard className="grid gap-8 p-6 md:grid-cols-2 md:p-10">
-          <div>
-            <Eyebrow>The demo asset model</Eyebrow>
-            <Heading lead="Real mechanics," rest="demonstration assets." className="text-[clamp(1.5rem,2.6vw,2.25rem)] !leading-[1.15]" />
-            <p className="mt-4 text-body text-fg-secondary">Company equity tokens are demonstration tokens for fictional companies. DUSD, the “demo dollar”, is minted free by a faucet so you can try the exchange end to end.</p>
-            <DemoNotice className="mt-5" compact />
-          </div>
-          <div className="space-y-3 self-center">
-            {[['ASTRA', 'Equity token · restricted', 'On-chain allowlist, minter-only'], ['DUSD', 'Demo dollar · not USDC', 'Free from the faucet, no value']].map(([sym, kind, note]) => (
-              <div key={sym} className="flex items-center gap-4 rounded-md bg-surface-deep p-4 ring-1 ring-inset ring-border">
-                <span className="flex size-11 items-center justify-center rounded-pill bg-brand-tile text-label font-semibold text-brand">{String(sym).slice(0, 2)}</span>
-                <div><p className="text-body font-medium">{sym} <span className="text-fg-muted">· {kind}</span></p><p className="text-label text-fg-muted">{note}</p></div>
-              </div>
-            ))}
-          </div>
-        </HairCard>
-      </Reveal>
     </Section>
   );
 }

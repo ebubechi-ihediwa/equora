@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Avatar, StatusPill } from '@/components/shared/listing';
 import { Accordion } from '@/components/shared/detail';
-import { DemoNotice } from '@/components/shared/demo-notice';
 import { ErrorState, LoadingState } from '@/components/shared/states';
 import { cn } from '@/lib/utils';
 import { expertContract } from '@/features/landing/chain';
@@ -51,7 +50,6 @@ function InvestPanel({ o }: { o: OfferingDto | undefined }) {
       </div>
       {o ? <Link href={`/offerings/${o.id}`} className="mt-3 flex h-[47px] w-full items-center justify-center rounded-[10px] bg-brand text-[18px] font-medium text-on-brand transition-colors hover:bg-brand-shade-1">{o.status === 'OPEN' ? 'Subscribe' : 'View offering'}</Link>
         : <Link href="/companies" className="mt-3 flex h-[47px] w-full items-center justify-center rounded-[10px] bg-surface-raised text-[18px] font-medium ring-1 ring-inset ring-border">All companies</Link>}
-      <DemoNotice compact className="mt-3" />
     </aside>
   );
 }
@@ -60,7 +58,7 @@ function Detail({ c }: { c: CompanyDetail }) {
   const featured = c.offerings.find((o) => o.status === 'OPEN') ?? c.offerings[0];
   const facts: [string, React.ReactNode][] = [
     ['Valuation', c.valuation ? dusd(c.valuation, 0) : '—'], ['Stage', c.stage], ['Sector', c.sector],
-    ['Ecosystem', c.ecosystem ?? 'Stellar'], ['Founded', c.foundedYear ?? '—'], ['Status', c.isDemo ? 'Demo company' : 'Listed'],
+    ['Ecosystem', c.ecosystem ?? 'Stellar'], ['Founded', c.foundedYear ?? '—'], ['Status', 'Listed'],
   ];
   return (
     <>
@@ -72,7 +70,6 @@ function Detail({ c }: { c: CompanyDetail }) {
           </nav>
           <div className="mt-4 flex items-start gap-3">
             <h1 className="text-balance text-[clamp(2rem,4vw,2.75rem)] font-semibold leading-[1.2] tracking-[-0.5px]">{c.name}</h1>
-            {c.isDemo && <span className="mt-3 hidden sm:block"><StatusPill tone="warning">Demo company</StatusPill></span>}
           </div>
           <dl className="mt-8 flex flex-wrap gap-x-11 gap-y-5">
             <Figure label="Valuation (DUSD)" value={c.valuation ? dusd(c.valuation, 0).replace(' DUSD', '') : '—'} />
@@ -103,8 +100,6 @@ function Detail({ c }: { c: CompanyDetail }) {
             <Accordion variant="box" items={FAQ} />
           </div>
           <div className="space-y-4">
-            <h3 className={h2}>Demo disclosure</h3>
-            <DemoNotice />
             {c.website && <a href={c.website} target="_blank" rel="noreferrer noopener" className="flex items-center justify-between rounded-[10px] bg-surface-card p-4 text-body-sm ring-1 ring-inset ring-border hover:bg-surface-raised">Company website<ArrowUpRight className="size-4 text-fg-muted" aria-hidden /></a>}
           </div>
         </div>

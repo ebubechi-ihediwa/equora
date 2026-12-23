@@ -66,7 +66,6 @@ export function AppShell({ area, children }: { area: keyof typeof NAV; children:
       <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-border bg-surface-sidebar p-4 lg:flex">
         <Link href={homeForRoles(user.roles)} className="px-2 py-1" aria-label="Equora home"><Wordmark /></Link>
         <NavLinks items={items} />
-        <p className="mt-auto rounded-lg border border-border bg-surface-deep p-3 text-micro text-fg-muted">Demo environment. Assets are fictional Stellar Testnet tokens.</p>
       </aside>
 
       <Dialog open={mobileOpen} onOpenChange={(o) => dispatch(setMobileNav(o))}>
@@ -78,9 +77,6 @@ export function AppShell({ area, children }: { area: keyof typeof NAV; children:
       </Dialog>
 
       <div className="flex min-w-0 flex-col">
-        <div role="note" className="border-b border-warning/30 bg-warning/10 px-4 py-1.5 text-center text-micro text-fg-secondary">
-          Demo only — Stellar Testnet. Equity tokens are fictional and carry no legal ownership.
-        </div>
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-canvas/90 px-4 backdrop-blur sm:px-6">
           <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open navigation" onClick={() => dispatch(setMobileNav(true))}><Menu aria-hidden /></Button>
           <div className="hidden sm:block"><NetworkIndicator /></div>

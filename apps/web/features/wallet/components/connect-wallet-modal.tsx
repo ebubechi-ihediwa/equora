@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/shared/states';
-import { DemoNotice } from '@/components/shared/demo-notice';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { setWalletModal } from '@/store/ui-slice';
 import { listProviders, normalizeWalletError, type WalletProviderInfo } from '../services/wallet-kit';
@@ -86,7 +85,6 @@ export function ConnectWalletModal() {
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
           <p>Connecting only shares your public address. You&apos;ll be asked to prove ownership by signing a message that cannot move funds.</p>
         </div>
-        <DemoNotice compact />
         {pending && <p role="status" className="text-label text-fg-tertiary">Waiting for your wallet… approve the request in the wallet window. You can pick a different wallet or cancel.</p>}
         <Button variant="ghost" size="sm" onClick={() => { abandon(); dispatch(setWalletModal(false)); }}>Cancel</Button>
       </DialogContent>

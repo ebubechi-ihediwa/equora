@@ -12,7 +12,7 @@ export const shortKey = (k: string) => `${k.slice(0, 4)}…${k.slice(-4)}`;
 
 export function NetworkIndicator() {
   const { status, networkState } = useWallet();
-  if (status !== 'connected') return <Badge tone="warning" title="All activity runs on Stellar Testnet with demo assets"><NetworkStellarTestnet variant="mono" size={14} aria-hidden /> Testnet · demo</Badge>;
+  if (status !== 'connected') return <Badge tone="warning" title="All activity runs on Stellar Testnet with demo assets"><NetworkStellarTestnet variant="mono" size={14} aria-hidden /> Testnet</Badge>;
   if (networkState === 'mismatch') return <Badge tone="danger"><AlertTriangle className="size-3.5" aria-hidden /> Wrong network</Badge>;
   if (networkState === 'unknown') return <Badge tone="warning" title="This wallet doesn't report its network. Make sure it's set to Testnet.">Testnet · unverified</Badge>;
   return <Badge tone="success"><NetworkStellarTestnet variant="mono" size={14} aria-hidden /> Testnet</Badge>;
