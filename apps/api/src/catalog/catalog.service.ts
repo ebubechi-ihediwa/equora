@@ -1,5 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { fetchIssuerToml, type IssuerToml } from './toml.js';
 
 export interface CatalogAsset {
   code: string; issuer: string; homeDomain: string | null; holders: number; supply: string;
@@ -13,7 +14,7 @@ const WATCHED_CODES = ['USDC', 'EURC', 'USDY', 'TBILL', 'BENJI', 'GOLD', 'SRT'],
 
 export interface CatalogCandle { t: number; open: string; high: string; low: string; close: string; volume: string; trades: number }
 export interface CatalogTrade { time: string; price: string; amount: string; counterAmount: string }
-export interface CatalogDetail { source: 'horizon-testnet'; fetchedAt: string; asset: CatalogAsset; quote: 'XLM'; candles: CatalogCandle[]; recent: CatalogTrade[]; reference: CatalogReference | null }
+export interface CatalogDetail { source: 'horizon-testnet'; fetchedAt: string; asset: CatalogAsset; quote: 'XLM'; candles: CatalogCandle[]; recent: CatalogTrade[]; reference: CatalogReference | null; issuer: IssuerToml | null }
 
 export interface CatalogReference {
   source: 'coingecko'; fetchedAt: string; id: string; name: string; symbol: string; image: string | null; description: string | null;
@@ -109,15 +110,30 @@ export class CatalogService {
         `/trade_aggregations?${pair}&start_time=${end - 180 * 86_400_000}&end_time=${end}&resolution=86400000&limit=200&order=asc`, { _embedded: { records: [] } }),
       get<{ _embedded: { records: { ledger_close_time: string; base_amount: string; counter_amount: string; price: { n: string; d: string } }[] } }>(`/trades?${pair}&limit=10&order=desc`, { _embedded: { records: [] } }),
     ]);
-    const reference = await this.reference(code);
+    const [reference, issuerInfo] = await Promise.all([this.reference(code), this.issuerToml(code, issuer, rec)]);
     const value: CatalogDetail = {
       source: 'horizon-testnet', fetchedAt: new Date().toISOString(), asset: this.toAsset(rec), quote: 'XLM',
       candles: agg._embedded.records.map((c) => ({ t: Number(c.timestamp), open: c.open, high: c.high, low: c.low, close: c.close, volume: c.base_volume, trades: Number(c.trade_count) })),
       recent: trades._embedded.records.map((t) => ({ time: t.ledger_close_time, price: (Number(t.price.n) / Number(t.price.d)).toPrecision(7), amount: t.base_amount, counterAmount: t.counter_amount })),
-      reference,
+      reference, issuer: issuerInfo,
     };
     this.details.set(key, { at: Date.now(), value });
     if (this.details.size > 200) this.details.delete(this.details.keys().next().value as string);
+    return value;
+  }
+
+  private readonly tomls = new Map<string, { at: number; value: IssuerToml | null }>();
+
+  /** The issuer's own stellar.toml, or null when there is no home domain, the file is missing or unsafe, or the host is down. Fail-soft: it only adds detail. */
+  private async issuerToml(code: string, issuer: string, rec: HorizonAsset): Promise<IssuerToml | null> {
+    const { homeDomain } = this.toAsset(rec);
+    if (!homeDomain) return null;
+    const key = `${code}-${issuer}`, hit = this.tomls.get(key);
+    if (hit && Date.now() - hit.at < 30 * 60_000) return hit.value;
+    let value: IssuerToml | null = null;
+    try { value = await fetchIssuerToml(homeDomain, code, issuer); } catch (e) { this.log.warn(`stellar.toml unavailable for ${homeDomain}: ${(e as Error).message}`); }
+    this.tomls.set(key, { at: Date.now(), value });
+    if (this.tomls.size > 200) this.tomls.delete(this.tomls.keys().next().value as string);
     return value;
   }
 

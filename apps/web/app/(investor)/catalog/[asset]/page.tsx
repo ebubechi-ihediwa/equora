@@ -8,6 +8,7 @@ import { StatusPill } from '@/components/shared/listing';
 import { ErrorState, LoadingState } from '@/components/shared/states';
 import { AssetChart } from '@/features/market/asset-chart';
 import { useCatalogAssetQuery } from '@/features/market/catalog-api';
+import { IssuerCard } from '@/features/market/issuer-card';
 import { ReferenceCard } from '@/features/market/reference-card';
 
 const whole = (v: string) => BigInt(v.split('.')[0] || '0').toLocaleString('en-US');
@@ -61,6 +62,7 @@ export default function CatalogAssetPage() {
         </DetailCard>
       </div>
 
+      {data.issuer && <IssuerCard t={data.issuer} code={a.code} />}
       {data.reference && <ReferenceCard r={data.reference} code={a.code} />}
 
       <DetailCard title="Recent trades">

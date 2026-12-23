@@ -12,7 +12,12 @@ export interface CatalogReference {
   source: 'coingecko'; fetchedAt: string; id: string; name: string; symbol: string; image: string | null; description: string | null;
   priceUsd: string | null; change24hPct: string | null; marketCapUsd: string | null; sparkline7d: number[]; homepage: string | null; url: string;
 }
-export interface CatalogDetail { source: 'horizon-testnet'; fetchedAt: string; asset: CatalogAsset; quote: 'XLM'; candles: CatalogCandle[]; recent: CatalogTrade[]; reference: CatalogReference | null }
+export interface IssuerToml {
+  source: 'stellar.toml'; fetchedAt: string; domain: string; url: string; listsAsset: boolean;
+  org: { name: string | null; description: string | null; url: string | null; logo: string | null; github: string | null; twitter: string | null } | null;
+  currency: { name: string | null; description: string | null; image: string | null; anchorAssetType: string | null; anchorAsset: string | null; isAssetAnchored: boolean | null; conditions: string | null } | null;
+}
+export interface CatalogDetail { source: 'horizon-testnet'; fetchedAt: string; asset: CatalogAsset; quote: 'XLM'; candles: CatalogCandle[]; recent: CatalogTrade[]; reference: CatalogReference | null; issuer: IssuerToml | null }
 
 export const catalogApi = api.injectEndpoints({
   endpoints: (b) => ({ catalogAssets: b.query<CatalogResult, void>({ query: () => '/catalog/assets' }),
