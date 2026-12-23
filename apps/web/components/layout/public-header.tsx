@@ -1,6 +1,6 @@
 'use client';
 import { AnimatePresence, motion, MotionConfig, useScroll, useSpring } from 'motion/react';
-import { ArrowUpRight, Check, ChevronRight, Copy, Menu, Minus, Plus, X } from 'lucide-react';
+import { ArrowUpRight, Check, ChevronDown, ChevronRight, Copy, Menu, Minus, Plus, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -162,22 +162,64 @@ export function PublicHeader() {
         <AnimatePresence>
           {sheet && (
             <motion.div initial={{ clipPath: 'inset(0 0 100% 0)' }} animate={{ clipPath: 'inset(0 0 0% 0)' }} exit={{ clipPath: 'inset(0 0 100% 0)' }} transition={{ duration: 0.32, ease: EASE }}
-              className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-canvas md:hidden">
-              <ul className="space-y-5 px-4 py-6">
-                {NAV_MENUS.map((m, i) => (
-                  <motion.li key={m.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 + i * 0.05, duration: 0.3 }}>
-                    <p className="mb-1 text-label font-medium uppercase tracking-[0.12em] text-fg-muted">{m.label}</p>
-                    {[...new Map(m.groups.flatMap((g) => g.items).map((it) => [it.label, it])).values()].map((it) => <ItemLink key={it.label} item={it} onNavigate={close} />)}
-                  </motion.li>
-                ))}
-                <li><Link href="/companies" onClick={close} className="block rounded-md px-3 py-2.5 text-body-sm font-medium">Companies</Link></li>
-                {!authed && <li className="flex gap-3 px-3"><Link href="/login" onClick={close} className="flex h-11 flex-1 items-center justify-center rounded-md ring-1 ring-inset ring-border">Sign in</Link><Link href="/register" onClick={close} className="flex h-11 flex-1 items-center justify-center rounded-md bg-brand font-medium text-on-brand">Get started</Link></li>}
-              </ul>
+              className="h-[calc(100dvh-4rem)] border-t border-border bg-canvas md:hidden">
+              <MobileMenu authed={Boolean(authed)} close={close} />
             </motion.div>
           )}
         </AnimatePresence>
         <motion.div aria-hidden style={{ scaleX: progress }} className="absolute inset-x-0 bottom-[-1px] h-px origin-left bg-brand" />
       </motion.header>
     </MotionConfig>
+  );
+}
+
+/** Mobile menu: parents are accordion rows; opening one reveals its sub-links grouped under small headings (Bachs-style). */
+function MobileMenu({ authed, close }: { authed: boolean; close: () => void }) {
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const row = 'flex w-full items-center justify-between border-b border-border px-5 py-4 text-left text-[17px] font-medium';
+  return (
+    <div className="flex h-full flex-col">
+      <ul className="flex-1 overflow-y-auto overscroll-contain">
+        {NAV_MENUS.map((m) => {
+          const isOpen = openKey === m.label;
+          return (
+            <li key={m.label}>
+              <button type="button" aria-expanded={isOpen} aria-controls={`mm-${m.label}`} onClick={() => setOpenKey(isOpen ? null : m.label)} className={row}>
+                {m.label}<ChevronDown className={cn('size-4 text-fg-muted transition-transform duration-200', isOpen && 'rotate-180')} aria-hidden />
+              </button>
+              <AnimatePresence initial={false}>
+                {isOpen && (
+                  <motion.div id={`mm-${m.label}`} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.28, ease: EASE }} className="overflow-hidden border-b border-border bg-surface-deep/60">
+                    <div className="space-y-5 px-5 py-4">
+                      {m.groups.map((g) => (
+                        <div key={g.label}>
+                          <p className="mb-1.5 text-micro font-medium uppercase tracking-[0.12em] text-fg-muted">{g.label}</p>
+                          <ul>
+                            {g.items.map((it) => (
+                              <li key={it.label}>
+                                {it.external
+                                  ? <a href={it.href} target="_blank" rel="noreferrer" onClick={close} className="flex items-center gap-1.5 py-2 text-body">{it.label}<ArrowUpRight className="size-3.5 text-fg-muted" aria-hidden /></a>
+                                  : <Link href={it.href} onClick={close} className="block py-2 text-body">{it.label}</Link>}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </li>
+          );
+        })}
+        <li><Link href="/companies" onClick={close} className={row}>Companies<ChevronRight className="size-4 text-fg-muted" aria-hidden /></Link></li>
+      </ul>
+      {!authed && (
+        <div className="flex gap-3 border-t border-border bg-canvas p-4">
+          <Link href="/login" onClick={close} className="flex h-12 flex-1 items-center justify-center rounded-sm text-body-sm ring-1 ring-inset ring-border">Sign in</Link>
+          <Link href="/register" onClick={close} className="flex h-12 flex-1 items-center justify-center rounded-sm bg-fg text-body-sm font-medium text-canvas">Get started</Link>
+        </div>
+      )}
+    </div>
   );
 }

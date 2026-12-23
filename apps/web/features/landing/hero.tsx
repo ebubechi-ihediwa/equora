@@ -107,7 +107,7 @@ export function Hero() {
                 <span>Introducing Equora<span className="hidden sm:inline"> on Stellar Testnet</span></span><span aria-hidden className="h-3.5 w-px bg-border" /><span className="flex items-center gap-1 text-fg">Learn more <ArrowRight className="size-3.5" aria-hidden /></span>
               </Link>
             </motion.div>
-            <h1 className="mt-5 text-[clamp(2.6rem,5.6vw,4.25rem)] font-medium leading-[1] tracking-[-0.05em]">
+            <h1 className="mt-5 text-[clamp(2.15rem,5.6vw,4.25rem)] font-medium leading-[1] tracking-[-0.05em]">
               <RiseLine words={['The', 'equity', 'exchange']} />
               <RiseLine words={['for', 'the', 'on-chain', 'era.']} className="text-fg-muted" />
             </h1>
