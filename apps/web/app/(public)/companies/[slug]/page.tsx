@@ -9,9 +9,10 @@ import { cn } from '@/lib/utils';
 import { expertContract } from '@/features/landing/chain';
 import { date, dusd, pct, shares } from '@/features/market/format';
 import { fundedPercent } from '@/features/market/offering-list';
+import { profileNav, ProfileSections } from '@/features/companies/profile-sections';
 import { useGetCompanyQuery, type CompanyDetail, type OfferingDto } from '@/features/market/market-api';
 
-const SECTIONS = [['overview', 'Overview'], ['offerings', 'Offerings'], ['risks', 'Risks'], ['controls', 'Controls'], ['contracts', 'Smart contracts']] as const;
+const BASE_SECTIONS: [string, string][] = [['overview', 'Overview'], ['offerings', 'Offerings'], ['risks', 'Risks'], ['controls', 'Controls'], ['contracts', 'Smart contracts']];
 
 const FAQ = [
   { q: 'What is an Equora equity token?', a: 'A demonstration token for a fictional company on Stellar Testnet. It has an on-chain allowlist and minter-only issuance. It confers no legal ownership.' },
@@ -83,7 +84,7 @@ function Detail({ c }: { c: CompanyDetail }) {
 
       <div className="sticky top-16 z-[15] -mx-[clamp(20px,3vw,40px)] border-b border-border bg-canvas/95 px-[clamp(20px,3vw,40px)] backdrop-blur" role="navigation" aria-label="On this page">
         <div className="flex overflow-x-auto [scrollbar-width:none]">
-          {SECTIONS.map(([id, label], i) => <a key={id} href={`#${id}`} className={cn('shrink-0 border-b-[3px] border-transparent px-[18px] pb-[11px] pt-3.5 text-[14px] font-medium transition-colors', i === 0 ? 'text-fg' : 'text-fg-muted hover:text-fg')}>{label}</a>)}
+          {[BASE_SECTIONS[0]!, ...profileNav(c.profile), ...BASE_SECTIONS.slice(1)].map(([id, label], i) => <a key={id} href={`#${id}`} className={cn('shrink-0 border-b-[3px] border-transparent px-[18px] pb-[11px] pt-3.5 text-[14px] font-medium transition-colors', i === 0 ? 'text-fg' : 'text-fg-muted hover:text-fg')}>{label}</a>)}
         </div>
       </div>
 
@@ -104,6 +105,8 @@ function Detail({ c }: { c: CompanyDetail }) {
           </div>
         </div>
       </section>
+
+      {c.profile && <ProfileSections p={c.profile} />}
 
       <section id="offerings" className={cn(SECTION, 'border-t border-border')}>
         <h2 className={h2}>Equity offerings</h2>

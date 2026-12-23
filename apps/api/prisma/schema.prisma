@@ -147,6 +147,8 @@ model Company {
   status      CompanyStatus @default(DRAFT)
   isDemo      Boolean       @default(true)
   reviewNote  String?
+  /// Extended profile (CompanyProfile in @equora/shared): team, rounds, metrics, milestones.
+  profile     Json?
   submittedAt DateTime?
   createdById String        @db.Uuid
   createdAt   DateTime      @default(now())
