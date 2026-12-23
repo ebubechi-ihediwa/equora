@@ -28,7 +28,7 @@ export default function CatalogAssetPage() {
         <Link href="/discover" className="hover:text-fg">Discover</Link><ChevronRight className="size-3.5" aria-hidden /><span className="text-fg">{a.code}</span>
       </nav>
       <div className="flex items-center gap-4">
-        <LogoTile name={a.code} />
+        <LogoTile name={a.code} src={data.reference?.image} round />
         <div className="min-w-0">
           <h1 className={DETAIL_TITLE}>{a.code}</h1>
           <p className="num truncate text-body-sm text-fg-muted">{a.homeDomain ?? 'No home domain'} · issuer {a.issuer.slice(0, 6)}…{a.issuer.slice(-6)}</p>

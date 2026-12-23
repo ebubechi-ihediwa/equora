@@ -3,11 +3,11 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useRef } from 'react';
 import { cn } from '@/lib/utils';
 
-/** Square company logo tile (initials when there is no logo). */
-export function LogoTile({ name, src, size = 'md' }: { name: string; src?: string | null; size?: 'sm' | 'md' }) {
+/** Company logo tile (initials when there is no logo). `round` is for circular token logos: no tile behind them. */
+export function LogoTile({ name, src, size = 'md', round }: { name: string; src?: string | null; size?: 'sm' | 'md'; round?: boolean }) {
   const initials = name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   return (
-    <span className={cn('flex shrink-0 items-center justify-center overflow-hidden rounded-card bg-brand-tile font-semibold text-brand', size === 'md' ? 'size-12 text-body' : 'size-10 text-label')}>
+    <span className={cn('flex shrink-0 items-center justify-center overflow-hidden font-semibold', round && src ? 'rounded-pill' : 'rounded-card', src && round ? 'bg-transparent ring-1 ring-inset ring-border' : 'bg-brand-tile text-brand', size === 'md' ? 'size-12 text-body' : 'size-10 text-label')}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {src ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" /> : initials}
     </span>
