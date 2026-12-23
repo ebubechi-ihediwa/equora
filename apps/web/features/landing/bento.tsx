@@ -2,6 +2,7 @@ import { ArrowUpRight, Check, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { BentoCard } from './bento-card';
+import { CoinArc } from './coin-arc';
 import { Illustrative, Section } from './primitives';
 import { Reveal } from './reveal';
 
@@ -26,24 +27,6 @@ const DOTS = '[background-image:linear-gradient(135deg,var(--color-surface-card)
 const STRIPES = '[background-image:radial-gradient(60%_55%_at_50%_100%,rgb(104_63_234/.22),transparent_70%),radial-gradient(40%_40%_at_78%_92%,rgb(255_138_0/.14),transparent_70%),repeating-linear-gradient(135deg,rgb(104_63_234/.18)_0_1px,transparent_1px_14px)] [mask-image:linear-gradient(transparent_0%,#000_34%,#000_100%)]';
 const ARCS = '[background-image:repeating-radial-gradient(circle_at_50%_120%,rgb(104_63_234/.35)_0_1px,transparent_1px_22px)]';
 
-/** A fan of token discs rising in an arc (the equity tokens and the demo dollar). */
-const DISCS = ['V', 'N', 'A', '$', 'D', 'E', 'Q', 'U', 'X'];
-function TokenArc() {
-  return (
-    <div aria-hidden className="absolute inset-x-0 top-0 h-[17rem]">
-      {DISCS.map((g, i) => {
-        const t = i / (DISCS.length - 1);
-        const size = 44 + Math.round(Math.sin(t * Math.PI) * 34);
-        const tone = i % 3 === 0 ? 'bg-brand-tile text-brand ring-brand/40' : i % 3 === 1 ? 'bg-accent/25 text-accent-300 ring-accent/40' : 'bg-surface-raised text-fg-secondary ring-border';
-        return (
-          <span key={i} style={{ left: `${6 + t * 82}%`, top: `${150 - Math.sin(t * Math.PI) * 130 - t * 10}px`, width: size, height: size }}
-            className={cn('absolute items-center justify-center rounded-full text-[calc(1em+2px)] font-semibold shadow-overlay ring-1 ring-inset', i % 2 ? 'hidden sm:flex' : 'flex', tone)}>{g}</span>
-        );
-      })}
-    </div>
-  );
-}
-
 /** Eight faint wavy lines (the Bachs billing tile motif), drawn as one stretched SVG. */
 function Waves() {
   return (
@@ -66,7 +49,7 @@ export function Bento() {
       <div className="grid gap-[14px] md:grid-cols-3">
         {/* Row 1: wide + regular */}
         <Tile wide className="md:col-span-2" title="Subscribe to a primary offering with one signature" href="/companies" label="Explore offerings" bg={DOTS}>
-          <TokenArc />
+          <CoinArc />
           <div className="absolute inset-x-0 bottom-0 mx-auto w-[min(34rem,88%)] translate-y-3 rounded-t-[6px] bg-surface-raised p-5 shadow-overlay ring-1 ring-inset ring-border">
             <div className="flex items-center justify-between text-label text-fg-muted"><span>Sample offering · Demo Co</span><span className="rounded-pill bg-brand-tile px-2 py-0.5 text-micro text-brand">Open</span></div>
             <div className="mt-3 grid grid-cols-3 gap-3 text-center text-label"><div className="rounded-[4px] bg-surface-deep py-2"><p className="text-fg-muted">Price</p><p className="num font-medium">12.00 DUSD</p></div><div className="rounded-[4px] bg-surface-deep py-2"><p className="text-fg-muted">Shares</p><p className="num font-medium">20</p></div><div className="rounded-[4px] bg-surface-deep py-2"><p className="text-fg-muted">Total</p><p className="num font-medium">240.00 DUSD</p></div></div>
