@@ -18,7 +18,7 @@ export function Trust() {
       </Reveal>
       <div className="grid gap-4 md:grid-cols-3">
         {TILES.map(({ icon: Icon, tone, title, body }, i) => (
-          <Reveal key={title} delay={i * 0.06}>
+          <Reveal key={title} delay={i * 0.08} lift>
             <HairCard className="h-full">
               <div className={`flex h-40 items-center justify-center bg-gradient-to-br ${tone}`}><div className="flex size-20 items-center justify-center rounded-pill bg-canvas/60 ring-1 ring-inset ring-white/15 backdrop-blur"><Icon className="size-9 text-fg" aria-hidden /></div></div>
               <div className="p-5"><h3 className="text-[19px] font-medium tracking-[-0.02em]">{title}</h3><p className="mt-2 text-body-sm text-fg-tertiary">{body}</p></div>

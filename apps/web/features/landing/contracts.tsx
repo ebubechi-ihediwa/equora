@@ -1,5 +1,7 @@
 'use client';
+import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
+import { CountUp } from './reveal';
 import { Eyebrow, Section } from './primitives';
 
 const TABS = {
@@ -28,19 +30,23 @@ export function Contracts() {
             <h2 className="text-balance text-[clamp(1.75rem,4vw,3.25rem)] font-medium leading-[1.04] tracking-[-0.045em]">Contracts you can <span className="text-brand">read.</span></h2>
             <p className="mt-4 max-w-md text-body text-fg-secondary">Three small Soroban contracts do the work that has to be trustworthy. The app around them is a convenience; the ledger is the record.</p>
             <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-border pt-6">
-              {[['3', 'contracts'], ['17', 'contract tests'], ['0', 'admin keys on the exchange']].map(([v, l]) => <div key={l}><dt className="num text-heading-l font-medium tracking-tight">{v}</dt><dd className="text-label text-fg-muted">{l}</dd></div>)}
+              {([[3, 'contracts'], [17, 'contract tests'], [0, 'admin keys on the exchange']] as const).map(([v, l]) => <div key={l}><dt className="num text-heading-l font-medium tracking-tight"><CountUp to={v} /></dt><dd className="text-label text-fg-muted">{l}</dd></div>)}
             </dl>
           </div>
           <div className="overflow-hidden rounded-lg bg-code-surface ring-1 ring-inset ring-border">
             <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
               <span aria-hidden className="flex gap-1.5"><i className="size-2.5 rounded-pill bg-border" /><i className="size-2.5 rounded-pill bg-border" /><i className="size-2.5 rounded-pill bg-border" /></span>
               <div role="tablist" aria-label="Contracts" className="ml-3 flex gap-1">
-                {(Object.keys(TABS) as Tab[]).map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-sm px-2.5 py-1 text-label ${tab === k ? 'bg-surface-raised text-fg' : 'text-fg-muted hover:text-fg'}`}>{k}</button>)}
+                {(Object.keys(TABS) as Tab[]).map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`relative rounded-sm px-2.5 py-1 text-label ${tab === k ? 'text-fg' : 'text-fg-muted hover:text-fg'}`}>{tab === k && <motion.span layoutId="contract-tab" className="absolute inset-0 rounded-sm bg-surface-raised" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}<span className="relative">{k}</span></button>)}
               </div>
               <span className="num ml-auto hidden text-micro text-fg-muted sm:block">{t.file}</span>
             </div>
-            <pre className="num overflow-x-auto p-5 text-body-sm leading-7" aria-label={`${tab} contract interface`}><code>{t.code.map(([c, s], i) => <span key={i} className={COLOUR[c]}>{s}</span>)}</code></pre>
-            <p className="border-t border-border px-5 py-3 text-label text-fg-tertiary">{t.blurb}</p>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
+                <pre className="num min-h-48 overflow-x-auto p-5 text-body-sm leading-7" aria-label={`${tab} contract interface`}><code>{t.code.map(([c, s], i) => <span key={i} className={COLOUR[c]}>{s}</span>)}</code></pre>
+                <p className="border-t border-border px-5 py-3 text-label text-fg-tertiary">{t.blurb}</p>
+              </motion.div>
+            </AnimatePresence>
           </div>
         </div>
       </Section>

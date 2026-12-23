@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 
-/** Original Equora mark: a stepped "E" built from three stacked equity bars. */
+/** Compact mark for tight spaces (favicon-sized contexts). A stepped "E" built from three stacked equity bars. */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={cn('size-8', className)} role="img" aria-label="Equora">
@@ -11,6 +11,11 @@ export function LogoMark({ className }: { className?: string }) {
     </svg>
   );
 }
+
+/** Primary logo: a widely tracked, all-caps wordmark with the three equity bars as the "E". */
 export const Wordmark = ({ className }: { className?: string }) => (
-  <span className={cn('flex items-center gap-2.5', className)}><LogoMark /><span className="text-body-l font-semibold tracking-tight">Equora</span></span>
+  <span className={cn('inline-flex items-center gap-2.5', className)}>
+    <svg aria-hidden viewBox="0 0 16 16" className="size-[18px]"><rect x="1" y="2" width="14" height="2.6" rx="1.3" className="fill-brand" /><rect x="1" y="6.7" width="9.5" height="2.6" rx="1.3" className="fill-brand" /><rect x="1" y="11.4" width="14" height="2.6" rx="1.3" className="fill-brand" /></svg>
+    <span className="text-[15px] font-semibold uppercase leading-none tracking-[0.32em] text-fg">Equora</span>
+  </span>
 );

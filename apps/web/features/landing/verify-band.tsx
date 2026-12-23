@@ -1,5 +1,6 @@
 'use client';
 import { Check, Copy } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useState } from 'react';
 import { EXCHANGE_CONTRACT_ID, expertContract, expertTx, SAMPLE_SETTLEMENT_HASH, short } from './chain';
 import { Section } from './primitives';
@@ -20,7 +21,7 @@ export function VerifyBand() {
               <a className="rounded-pill px-4 py-2 ring-1 ring-inset ring-white/40 hover:bg-white/10" href={expertTx(SAMPLE_SETTLEMENT_HASH)} target="_blank" rel="noreferrer">See a settled test trade ↗</a>
             </div>
           </div>
-          <div className="rounded-lg bg-black/30 p-4 ring-1 ring-inset ring-white/15">
+          <motion.div initial={{ opacity: 0, x: 32 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, margin: '-80px' }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="rounded-lg bg-black/30 p-4 ring-1 ring-inset ring-white/15">
             <p className="text-label text-white/70">Exchange contract · Stellar Testnet</p>
             <div className="mt-2 flex items-center justify-between gap-3 rounded-md bg-black/40 px-3 py-2.5">
               <code className="num truncate text-body-sm" title={EXCHANGE_CONTRACT_ID}>{short(EXCHANGE_CONTRACT_ID)}</code>
@@ -28,7 +29,7 @@ export function VerifyBand() {
             </div>
             <p className="mt-4 text-label text-white/70">Sample settlement · ledger 6384108</p>
             <div className="mt-2 rounded-md bg-black/40 px-3 py-2.5"><code className="num text-body-sm">{short(SAMPLE_SETTLEMENT_HASH)}</code></div>
-          </div>
+          </motion.div>
         </div>
       </Section>
     </div>
