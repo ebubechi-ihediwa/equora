@@ -4,35 +4,64 @@ import { Heading, Section } from './primitives';
 import { Reveal } from './reveal';
 
 const chip = 'rounded-pill px-2 py-0.5 text-micro';
+/* Each illustration plays a short story while its card is hovered (the card carries the "group" class). Values are illustrative. */
+const ease = 'transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none';
+const panel = `absolute inset-x-5 bottom-0 top-9 rounded-t-[8px] bg-surface-raised p-4 shadow-overlay ring-1 ring-inset ring-border ${ease} group-hover:top-6`;
+/** Two states in one spot: the first fades up and out on hover, the second rises in (optionally after a delay). */
+function Swap({ from, to, delay = 0, align = 'left' }: { from: React.ReactNode; to: React.ReactNode; delay?: number; align?: 'left' | 'right' }) {
+  const a = align === 'right' ? 'justify-self-end' : '';
+  return (
+    <span className="inline-grid">
+      <span style={{ transitionDelay: `${delay}ms` }} className={`col-start-1 row-start-1 ${a} ${ease} group-hover:-translate-y-1.5 group-hover:opacity-0`}>{from}</span>
+      <span style={{ transitionDelay: `${delay}ms` }} className={`col-start-1 row-start-1 ${a} translate-y-1.5 opacity-0 ${ease} group-hover:translate-y-0 group-hover:opacity-100`}>{to}</span>
+    </span>
+  );
+}
 
 function Investors() {
+  // On hover: the investor buys 10 more ASTRA, so shares and value go up and the DUSD balance goes down.
+  const rows = [['ASTRA', ['20 shares', '30 shares'], ['240.00', '360.00']], ['NOVA', ['8 shares', '8 shares'], ['96.00', '96.00']], ['DUSD', ['balance', 'balance'], ['1,664.00', '1,544.00']]] as const;
   return (
-    <div className="absolute inset-x-5 bottom-0 top-9 rounded-t-[8px] bg-surface-raised p-4 shadow-overlay ring-1 ring-inset ring-border">
+    <div className={panel}>
       <p className="text-label text-fg-muted">Your holdings</p>
-      {([['ASTRA', '20 shares', '240.00'], ['NOVA', '8 shares', '96.00'], ['DUSD', 'balance', '1,664.00']] as const).map(([t, q, v]) => (
-        <div key={t} className="mt-2.5 flex items-center justify-between text-body-sm"><span><b className="font-medium">{t}</b> <span className="text-fg-muted">{q}</span></span><span className="num">{v}</span></div>
+      {rows.map(([t, q, v], i) => (
+        <div key={t} style={{ transitionDelay: `${i * 70}ms` }} className={`mt-2.5 flex items-center justify-between text-body-sm ${ease} group-hover:translate-x-1`}>
+          <span><b className="font-medium">{t}</b> <span className="text-fg-muted"><Swap from={q[0]} to={q[1]} delay={i * 70} /></span></span>
+          <span className={`num ${t === 'NOVA' ? '' : 'group-hover:text-brand'} ${ease}`}><Swap from={v[0]} to={v[1]} delay={i * 70} align="right" /></span>
+        </div>
       ))}
-      <div className="mt-3 border-t border-border pt-2.5 text-label text-fg-muted">Read from the ledger</div>
+      <div className="mt-3 flex items-center gap-2 border-t border-border pt-2.5 text-label text-fg-muted"><span className={`size-1.5 rounded-full bg-fg-muted ${ease} group-hover:bg-brand group-hover:shadow-[0_0_0_4px_rgba(167,252,0,0.18)]`} aria-hidden /><Swap from="Read from the ledger" to="Updated from the ledger just now" /></div>
     </div>
   );
 }
 function Issuers() {
+  // On hover: new subscriptions arrive, so the bar fills from 62% to 78% and the numbers follow.
   return (
-    <div className="absolute inset-x-5 bottom-0 top-9 rounded-t-[8px] bg-surface-raised p-4 shadow-overlay ring-1 ring-inset ring-border">
-      <div className="flex items-center justify-between"><p className="text-body-sm font-medium">Demo Co · DEMO</p><span className={`${chip} bg-brand-tile text-brand`}>Open</span></div>
-      <div className="mt-4 h-2 overflow-hidden rounded-pill bg-surface-deep"><div className="h-full w-[62%] rounded-pill bg-brand" /></div>
-      <div className="mt-2 flex justify-between text-label text-fg-muted"><span>62% subscribed</span><span className="num">124,000 / 200,000</span></div>
-      <div className="mt-4 grid grid-cols-2 gap-2 text-label"><div className="rounded-[4px] bg-surface-deep p-2"><p className="text-fg-muted">Price</p><p className="num font-medium">12.00 DUSD</p></div><div className="rounded-[4px] bg-surface-deep p-2"><p className="text-fg-muted">Closes</p><p className="num font-medium">30 days</p></div></div>
+    <div className={panel}>
+      <div className="flex items-center justify-between"><p className="text-body-sm font-medium">Demo Co · DEMO</p><span className={`${chip} bg-brand-tile text-brand ${ease} group-hover:scale-105`}>Open</span></div>
+      <div className="mt-4 h-2 overflow-hidden rounded-pill bg-surface-deep"><div className="h-full w-[62%] rounded-pill bg-brand transition-[width] duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:w-[78%] motion-reduce:transition-none" /></div>
+      <div className="mt-2 flex justify-between text-label text-fg-muted"><Swap from="62% subscribed" to="78% subscribed" /><span className="num"><Swap from="124,000 / 200,000" to="156,000 / 200,000" align="right" /></span></div>
+      <div className="mt-4 grid grid-cols-2 gap-2 text-label">
+        <div className={`rounded-[4px] bg-surface-deep p-2 ${ease} group-hover:-translate-y-0.5`}><p className="text-fg-muted">Price</p><p className="num font-medium">12.00 DUSD</p></div>
+        <div style={{ transitionDelay: '80ms' }} className={`rounded-[4px] bg-surface-deep p-2 ${ease} group-hover:-translate-y-0.5`}><p className="text-fg-muted">Closes</p><p className="num font-medium"><Swap from="30 days" to="29 days" delay={80} /></p></div>
+      </div>
     </div>
   );
 }
 function Reviewers() {
+  // On hover: the reviewer works down the queue, so the two "In review" rows flip to Approved one after the other.
+  const rows = [['Investor eligibility', 'G…4KQ2', true], ['Offering', 'Demo Co', false], ['Company', 'Nova Labs', false]] as const;
+  const approved = (
+    <span className={`${chip} inline-flex items-center bg-brand-tile text-brand`}><Check className="mr-1 size-3" aria-hidden />Approved</span>
+  );
+  const review = <span className={`${chip} inline-flex items-center bg-warning/15 text-warning`}>In review</span>;
   return (
-    <div className="absolute inset-x-5 bottom-0 top-9 space-y-2 rounded-t-[8px] bg-surface-raised p-4 shadow-overlay ring-1 ring-inset ring-border">
+    <div className={`${panel} space-y-2`}>
       <p className="text-label text-fg-muted">Review queue</p>
-      {([['Investor eligibility', 'G…4KQ2', 'Approved'], ['Offering', 'Demo Co', 'In review'], ['Company', 'Nova Labs', 'In review']] as const).map(([k, v, s]) => (
+      {rows.map(([k, v, done], i) => (
         <div key={k + v} className="flex items-center justify-between rounded-[4px] bg-surface-deep px-3 py-2 text-label"><span><span className="text-fg-muted">{k}</span> <span className="num">{v}</span></span>
-          <span className={`${chip} ${s === 'Approved' ? 'bg-brand-tile text-brand' : 'bg-warning/15 text-warning'}`}>{s === 'Approved' && <Check className="mr-1 inline size-3" aria-hidden />}{s}</span></div>
+          {done ? approved : <Swap from={review} to={approved} delay={i === 1 ? 150 : 550} align="right" />}
+        </div>
       ))}
     </div>
   );
