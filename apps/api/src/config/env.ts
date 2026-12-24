@@ -29,6 +29,10 @@ export const envSchema = z.object({
   FRIENDBOT_URL: z.string().url().default('https://friendbot.stellar.org'),
   /** Optional CoinGecko demo key (free). Without it the public endpoint is used and throttles quickly. */
   COINGECKO_API_KEY: z.string().optional(),
+  /** Web Push (VAPID). Without the key pair push is switched off and only in-app notifications are delivered. */
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().default('mailto:admin@example.com'),
   WALLET_CHALLENGE_TTL_SECONDS: z.coerce.number().int().positive().default(300),
   // Populated from M2 onward.
   EQUITY_TOKEN_CONTRACT_ID: z.string().optional(),

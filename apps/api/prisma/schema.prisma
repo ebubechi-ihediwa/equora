@@ -51,6 +51,7 @@ model User {
   auditLogs        AuditLog[]
 
   @@map("users")
+  pushSubscriptions PushSubscription[]
 }
 
 model UserRole {
@@ -470,6 +471,21 @@ model Notification {
 
   @@index([userId, isRead, createdAt])
   @@map("notifications")
+}
+
+/// A browser's Web Push endpoint for one user. Removed automatically when the push service reports it gone.
+model PushSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }
 
 model AuditLog {

@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { api } from '@/store/api';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 
-const LIVE_TAGS = ['Wallets', 'Companies', 'Offerings', 'Portfolio', 'Txs', 'Issuer', 'Admin', 'Eligibility', 'Markets', 'Orders', 'Trades'] as const;
+const LIVE_TAGS = ['Notifications', 'Wallets', 'Companies', 'Offerings', 'Portfolio', 'Txs', 'Issuer', 'Admin', 'Eligibility', 'Markets', 'Orders', 'Trades'] as const;
 const INTERVAL_MS = 15_000;
 
 /**

@@ -2,6 +2,7 @@ import { BadRequestException, Body, Controller, Get, NotFoundException, Param, P
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { AuthUser } from '@equora/shared';
 import { CurrentUser, Roles } from '../common/decorators/index.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { StellarService } from '../stellar/stellar.service.js';
@@ -14,7 +15,7 @@ import { ActivateOfferingDto, EligibilityReviewDto, ReviewDto, StatusQuery } fro
 export class AdminController {
   constructor(
     private readonly prisma: PrismaService, private readonly audit: AuditService,
-    private readonly stellar: StellarService, private readonly elig: EligibilityService,
+    private readonly stellar: StellarService, private readonly elig: EligibilityService, private readonly notifications: NotificationsService,
   ) {}
 
   @Get('companies')
@@ -30,6 +31,8 @@ export class AdminController {
     const status = dto.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED';
     const r = await this.prisma.company.update({ where: { id }, data: { status, reviewNote: dto.note ?? null } });
     await this.audit.record({ actorId: admin.id, action: `company.${status.toLowerCase()}`, entityType: 'company', entityId: id, metadata: { note: dto.note ?? null } });
+    const members = await this.prisma.companyMember.findMany({ where: { companyId: id }, select: { userId: true } });
+    await this.notifications.notifyMany(members.map((m) => m.userId), { type: `COMPANY_${status}`, title: status === 'APPROVED' ? 'Company approved' : 'Company needs changes', message: status === 'APPROVED' ? `${r.name} was approved. You can now submit an offering.` : `${r.name} was not approved${dto.note ? `: ${dto.note}` : '.'}`, link: '/issuer/overview' });
     return r;
   }
 
@@ -46,6 +49,8 @@ export class AdminController {
     const status = dto.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED';
     const r = await this.prisma.equityOffering.update({ where: { id }, data: { status, reviewNote: dto.note ?? null } });
     await this.audit.record({ actorId: admin.id, action: `offering.${status.toLowerCase()}`, entityType: 'offering', entityId: id, metadata: { note: dto.note ?? null } });
+    const company = await this.prisma.company.findUnique({ where: { id: o.companyId }, select: { name: true, members: { select: { userId: true } } } });
+    await this.notifications.notifyMany((company?.members ?? []).map((m) => m.userId), { type: `OFFERING_${status}`, title: status === 'APPROVED' ? 'Offering approved' : 'Offering needs changes', message: status === 'APPROVED' ? `${o.ticker} was approved. Deploy the contracts and register them to open it.` : `${o.ticker} was not approved${dto.note ? `: ${dto.note}` : '.'}`, link: '/issuer/overview' });
     return r;
   }
 
@@ -93,6 +98,7 @@ export class AdminController {
     });
     await this.audit.record({ actorId: admin.id, action: `eligibility.${status.toLowerCase()}`, entityType: 'eligibility', entityId: id, metadata: { wallet: e.walletAddress } });
     const synced = await this.elig.syncAll(e, status === 'APPROVED');
+    await this.notifications.notify(e.userId, { type: `ELIGIBILITY_${status}`, title: status === 'APPROVED' ? 'You are approved to invest' : status === 'REJECTED' ? 'Eligibility request declined' : 'Eligibility suspended', message: status === 'APPROVED' ? 'Your wallet is approved. You can now subscribe to offerings and trade.' : `Your eligibility was ${status.toLowerCase()}${dto.reason ? `: ${dto.reason}` : '.'}`, link: '/overview' });
     return { ...r, onChainSynced: synced };
   }
 }

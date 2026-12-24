@@ -2,6 +2,7 @@ import { BadRequestException, Body, Controller, ForbiddenException, Get, NotFoun
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { parseUnits, PAYMENT_DECIMALS, totalCost, type AuthUser } from '@equora/shared';
 import { CurrentUser, Roles } from '../common/decorators/index.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { CreateCompanyDto, CreateOfferingDto, UpdateCompanyDto } from './market.dto.js';
@@ -12,7 +13,7 @@ const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').repla
 @ApiTags('issuer') @ApiBearerAuth()
 @Controller('issuer')
 export class IssuerController {
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService, private readonly notifications: NotificationsService) {}
 
   private async ownedCompany(user: AuthUser, id: string) {
     const c = await this.prisma.company.findFirst({ where: { id, members: { some: { userId: user.id } } } });
@@ -54,6 +55,7 @@ export class IssuerController {
     if (!['DRAFT', 'REJECTED'].includes(c.status)) throw new BadRequestException({ code: 'INVALID_STATE', message: `A ${c.status} company cannot be submitted.` });
     const r = await this.prisma.company.update({ where: { id }, data: { status: 'PENDING_REVIEW', submittedAt: new Date(), reviewNote: null } });
     await this.audit.record({ actorId: user.id, action: 'company.submit', entityType: 'company', entityId: id });
+    await this.notifications.notifyAdmins({ type: 'COMPANY_SUBMITTED', title: 'Company awaiting review', message: `${r.name} was submitted for review.`, link: '/admin/overview' });
     return r;
   }
 
@@ -88,6 +90,7 @@ export class IssuerController {
     if (!['DRAFT', 'REJECTED'].includes(o.status)) throw new BadRequestException({ code: 'INVALID_STATE', message: `A ${o.status} offering cannot be submitted.` });
     const r = await this.prisma.equityOffering.update({ where: { id }, data: { status: 'PENDING_REVIEW', reviewNote: null } });
     await this.audit.record({ actorId: user.id, action: 'offering.submit', entityType: 'offering', entityId: id });
+    await this.notifications.notifyAdmins({ type: 'OFFERING_SUBMITTED', title: 'Offering awaiting review', message: `${r.ticker} was submitted for review.`, link: '/admin/overview' });
     return r;
   }
 

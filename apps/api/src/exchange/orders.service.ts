@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { parseUnits, PAYMENT_DECIMALS } from '@equora/shared';
 import { PrismaService } from '../database/prisma.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { StellarService } from '../stellar/stellar.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { Order, Prisma, Trade } from '../generated/prisma/client.js';
@@ -17,7 +18,7 @@ export { deriveOrderStatus };
 
 @Injectable()
 export class OrdersService {
-  constructor(private readonly prisma: PrismaService, private readonly stellar: StellarService, private readonly audit: AuditService) {}
+  constructor(private readonly prisma: PrismaService, private readonly stellar: StellarService, private readonly audit: AuditService, private readonly notifications: NotificationsService) {}
 
   /** Serialises book mutations per market, then per wallet (always in that order → no deadlocks). */
   private async lock(db: Db, ...keys: string[]) {
@@ -87,6 +88,9 @@ export class OrdersService {
       return { order, trades };
     });
     await this.audit.record({ actorId: userId, action: 'order.create', entityType: 'order', entityId: result.order.id, metadata: { side: dto.side, quantity: dto.quantity, price: dto.limitPrice, trades: result.trades.length } });
+    for (const t of result.trades) {
+      await this.notifications.notifyTradeParties(t.id, { type: 'TRADE_MATCHED', title: 'Matched: sign to complete', message: `${t.quantity} ${off.ticker} matched. It is not a trade until both of you sign the settlement. Open the market and press Start settlement & sign.`, link: `/markets/${off.id}`, metadata: { tradeId: t.id } });
+    }
     return { ...result, duplicate: false };
   }
 

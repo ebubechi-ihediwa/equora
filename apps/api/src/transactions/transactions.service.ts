@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service.js';
 import { StellarService } from '../stellar/stellar.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { AppConfig } from '../config/app-config.service.js';
 import type { BlockchainTransaction } from '../generated/prisma/client.js';
 import { markSettled, rollbackTrade } from '../exchange/trade-lifecycle.js';
@@ -17,7 +18,7 @@ export class TransactionsService implements OnModuleInit, OnModuleDestroy {
   private timer?: NodeJS.Timeout;
   private sweeping = false;
 
-  constructor(private readonly prisma: PrismaService, private readonly stellar: StellarService, private readonly config: AppConfig) {}
+  constructor(private readonly prisma: PrismaService, private readonly stellar: StellarService, private readonly config: AppConfig, private readonly notifications: NotificationsService) {}
 
   onModuleInit() {
     if (this.config.get('NODE_ENV') === 'test') return;
@@ -92,7 +93,7 @@ export class TransactionsService implements OnModuleInit, OnModuleDestroy {
           update: { balance: bal, lastVerifiedLedger: ledger }, create: { walletAddress: s.walletAddress, tokenContractId: o.tokenContractId, balance: bal, lastVerifiedLedger: ledger },
         });
       }
-      await this.prisma.notification.create({ data: { userId: s.investorId, type: 'SUBSCRIPTION_CONFIRMED', title: 'Subscription confirmed', message: `${s.quantity} ${s.offering.ticker} shares were issued to your wallet on Stellar Testnet.`, metadata: { transactionId: tx.id } } });
+      await this.notifications.notify(s.investorId, { type: 'SUBSCRIPTION_CONFIRMED', title: 'Subscription confirmed', message: `${s.quantity} ${s.offering.ticker} issued to your wallet on Stellar Testnet.`, link: '/portfolio', metadata: { transactionId: tx.id } });
     }
     await this.confirmTrades(tx.id, ledger);
     return (await this.prisma.blockchainTransaction.findUnique({ where: { id: tx.id } }))!;
@@ -108,7 +109,7 @@ export class TransactionsService implements OnModuleInit, OnModuleDestroy {
         const bal = await this.stellar.balanceOf(token, w);
         await this.prisma.holding.upsert({ where: { walletAddress_tokenContractId: { walletAddress: w, tokenContractId: token } }, update: { balance: bal, lastVerifiedLedger: ledger }, create: { walletAddress: w, tokenContractId: token, balance: bal, lastVerifiedLedger: ledger } });
       }
-      await this.prisma.notification.createMany({ data: [t.buyOrder.investorId, t.sellOrder.investorId].map((userId) => ({ userId, type: 'TRADE_SETTLED', title: 'Trade settled', message: `${t.quantity} ${t.offering.ticker} settled on Stellar Testnet.`, metadata: { tradeId: t.id } })) });
+      await this.notifications.notifyMany([t.buyOrder.investorId, t.sellOrder.investorId], { type: 'TRADE_SETTLED', title: 'Trade settled', message: `${t.quantity} ${t.offering.ticker} settled on Stellar Testnet. The tokens and DUSD have moved.`, link: `/markets/${t.offeringId}`, metadata: { tradeId: t.id } });
     }
   }
 
@@ -120,10 +121,10 @@ export class TransactionsService implements OnModuleInit, OnModuleDestroy {
       const trades = await this.prisma.trade.findMany({ where: { settlementTransactionId: tx.id }, include: { buyOrder: true, sellOrder: true } });
       for (const t of trades) {
         await this.prisma.$transaction((db) => rollbackTrade(db, t.id, message));
-        await this.prisma.notification.createMany({ data: [t.buyOrder.investorId, t.sellOrder.investorId].map((userId) => ({ userId, type: 'TRADE_FAILED', title: 'Trade settlement did not complete', message: `${message} Your order quantity is back on the book.`, metadata: { tradeId: t.id } })) });
+        await this.notifications.notifyMany([t.buyOrder.investorId, t.sellOrder.investorId], { type: 'TRADE_FAILED', title: 'Trade settlement did not complete', message: `${message} No assets moved and your order quantity is back on the book.`, link: `/markets/${t.offeringId}`, metadata: { tradeId: t.id } });
       }
       await this.prisma.subscription.updateMany({ where: { transactionId: tx.id, status: { in: ['PENDING_SIGNATURE', 'SUBMITTED', 'CREATED'] } }, data: { status: status === 'EXPIRED' ? 'EXPIRED' : 'FAILED' } });
-      if (tx.userId) await this.prisma.notification.create({ data: { userId: tx.userId, type: `TX_${status}`, title: status === 'EXPIRED' ? 'Transaction expired' : 'Transaction failed', message, metadata: { transactionId: tx.id } } });
+      if (tx.userId) await this.notifications.notify(tx.userId, { type: `TX_${status}`, title: status === 'EXPIRED' ? 'Transaction expired' : 'Transaction failed', message, link: '/activity', metadata: { transactionId: tx.id } });
     }
     return (await this.prisma.blockchainTransaction.findUnique({ where: { id: tx.id } }))!;
   }

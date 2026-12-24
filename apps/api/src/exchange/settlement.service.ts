@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { StellarService, type SettleParams } from '../stellar/stellar.service.js';
 import { EligibilityService } from '../market/eligibility.service.js';
 import { OrdersService } from './orders.service.js';
@@ -15,7 +16,7 @@ const SIGN_WINDOW_MS = 12 * 60_000;
  */
 @Injectable()
 export class SettlementService {
-  constructor(private readonly prisma: PrismaService, private readonly stellar: StellarService, private readonly elig: EligibilityService, private readonly orders: OrdersService, private readonly txs: TransactionsService) {}
+  constructor(private readonly prisma: PrismaService, private readonly stellar: StellarService, private readonly elig: EligibilityService, private readonly orders: OrdersService, private readonly txs: TransactionsService, private readonly notifications: NotificationsService) {}
 
   /** Verifies any in-flight settlement against the ledger so reads never show a stale state. */
   async syncPending(where: object = {}) {
@@ -56,10 +57,12 @@ export class SettlementService {
     const [buyerFunds, sellerShares] = await Promise.all([this.stellar.balanceOf(this.stellar.paymentAssetId!, t.buyerWallet), this.stellar.balanceOf(token, t.sellerWallet)]);
     if (buyerFunds < t.totalAmount) {
       await this.prisma.$transaction((db) => this.orders.rollbackTrade(db, t.id, 'Buyer no longer holds enough DUSD.', [t.buyOrderId]));
+      await this.notifications.notifyTradeParties(t.id, { type: 'TRADE_FAILED', title: 'Trade settlement did not complete', message: 'The settlement was cancelled and no assets moved. Your order is back on the book if it is still valid.', link: '/markets' });
       throw new BadRequestException({ code: 'BUYER_UNDERFUNDED', message: 'The buyer no longer holds enough DUSD. The trade was cancelled and the buy order withdrawn.' });
     }
     if (sellerShares < t.quantity) {
       await this.prisma.$transaction((db) => this.orders.rollbackTrade(db, t.id, 'Seller no longer holds enough shares.', [t.sellOrderId]));
+      await this.notifications.notifyTradeParties(t.id, { type: 'TRADE_FAILED', title: 'Trade settlement did not complete', message: 'The settlement was cancelled and no assets moved. Your order is back on the book if it is still valid.', link: '/markets' });
       throw new BadRequestException({ code: 'SELLER_SHORT', message: 'The seller no longer holds enough shares. The trade was cancelled and the sell order withdrawn.' });
     }
     // The on-chain allowlist must include both parties (it is what the token contract enforces).
@@ -67,6 +70,7 @@ export class SettlementService {
       const e = await this.prisma.investorEligibility.findUnique({ where: { walletAddress: w } });
       if (e?.eligibilityStatus !== 'APPROVED') {
         await this.prisma.$transaction((db) => this.orders.rollbackTrade(db, t.id, 'A party is no longer eligible.', [uid === t.buyOrder.investorId ? t.buyOrderId : t.sellOrderId]));
+      await this.notifications.notifyTradeParties(t.id, { type: 'TRADE_FAILED', title: 'Trade settlement did not complete', message: 'The settlement was cancelled and no assets moved. Your order is back on the book if it is still valid.', link: '/markets' });
         throw new ForbiddenException({ code: 'PARTY_NOT_ELIGIBLE', message: 'A counterparty is no longer eligible. The trade was cancelled.' });
       }
       await this.elig.syncToken(uid, w, token, true);
@@ -75,6 +79,7 @@ export class SettlementService {
     try { prep = await this.stellar.prepareSettlement(this.params(t, token)); }
     catch (e) {
       await this.prisma.$transaction((db) => this.orders.rollbackTrade(db, t.id, 'Settlement simulation was rejected by the contract.'));
+      await this.notifications.notifyTradeParties(t.id, { type: 'TRADE_FAILED', title: 'Trade settlement did not complete', message: 'The settlement was cancelled and no assets moved. Your order is back on the book if it is still valid.', link: '/markets' });
       throw e;
     }
     const updated = await this.prisma.$transaction(async (db) => {
@@ -101,6 +106,9 @@ export class SettlementService {
     const claimed = await this.prisma.trade.updateMany({ where: { id, status: 'SETTLEMENT_PENDING', [field]: null }, data: { [field]: signature } });
     if (claimed.count === 0 && !(t[field])) throw new ConflictException({ code: 'INVALID_STATE', message: 'This trade is no longer awaiting your signature.' });
     const fresh = await this.prisma.trade.findUniqueOrThrow({ where: { id } });
+    if (!(fresh.buyerSignature && fresh.sellerSignature)) {
+      await this.notifications.notifyTradeParties(id, { type: 'TRADE_YOUR_TURN', title: 'Your turn to sign', message: 'The other party has signed. Sign your side to settle the trade.', link: `/markets/${t.offeringId}`, metadata: { tradeId: id } }, role === 'BUYER' ? 'SELLER' : 'BUYER');
+    }
     if (fresh.buyerSignature && fresh.sellerSignature) await this.submit(fresh.id);
     return this.view(await this.prisma.trade.findUniqueOrThrow({ where: { id } }), role);
   }
@@ -118,6 +126,7 @@ export class SettlementService {
     } catch (e) {
       await this.prisma.blockchainTransaction.update({ where: { id: t.settlementTransactionId! }, data: { status: 'FAILED', errorCode: 'SUBMIT_FAILED', errorMessage: 'The settlement could not be submitted. No assets moved.' } });
       await this.prisma.$transaction((db) => this.orders.rollbackTrade(db, id, 'Settlement could not be submitted.'));
+      await this.notifications.notifyTradeParties(id, { type: 'TRADE_FAILED', title: 'Trade settlement did not complete', message: 'The settlement was cancelled and no assets moved. Your order is back on the book if it is still valid.', link: '/markets' });
       throw e;
     }
   }

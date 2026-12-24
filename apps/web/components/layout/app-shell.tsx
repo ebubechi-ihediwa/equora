@@ -1,5 +1,5 @@
 'use client';
-import { Bell, LogOut, Menu, Settings, User } from 'lucide-react';
+import { LogOut, Menu, Settings, User } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { LoadingState } from '@/components/shared/states';
 import { Wordmark } from '@/components/shared/logo';
+import { NotificationBell } from '@/features/notifications/notification-bell';
 import { NetworkIndicator, WalletButton } from '@/features/wallet/components/wallet-button';
 import { useLogoutMutation } from '@/features/auth/auth-api';
 import { cn } from '@/lib/utils';
@@ -82,7 +83,7 @@ export function AppShell({ area, children }: { area: keyof typeof NAV; children:
           <div className="hidden sm:block"><NetworkIndicator /></div>
           <div className="ml-auto flex items-center gap-2">
             <span data-tour="wallet"><WalletButton /></span>
-            <Button variant="ghost" size="icon" aria-label="Notifications"><Bell aria-hidden /></Button>
+            <NotificationBell />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="rounded-pill focus-visible:outline-offset-4" aria-label="Account menu"><Avatar><AvatarFallback>{initials}</AvatarFallback></Avatar></button>
