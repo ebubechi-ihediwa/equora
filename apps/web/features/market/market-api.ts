@@ -31,7 +31,16 @@ export const marketApi = api.injectEndpoints({
     getOffering: b.query<OfferingDto, string>({ query: (id) => `/offerings/${id}`, providesTags: ['Offerings'] }),
     getCompany: b.query<CompanyDetail, string>({ query: (slug) => `/companies/${slug}`, providesTags: ['Companies'] }),
     myEligibility: b.query<EligibilityDto[], void>({ query: () => '/investors/eligibility', providesTags: ['Eligibility'] }),
-    requestEligibility: b.mutation<EligibilityDto, { walletAddress: string }>({ query: (body) => ({ url: '/investors/eligibility', method: 'POST', body }), invalidatesTags: ['Eligibility'] }),
+    requestEligibility: b.mutation<EligibilityDto, { walletAddress: string }>({
+      query: (body) => ({ url: '/investors/eligibility', method: 'POST', body }), invalidatesTags: ['Eligibility'],
+      // Optimistic: the request shows as awaiting approval at once; the refetch swaps in the real record.
+      async onQueryStarted({ walletAddress }, { dispatch, queryFulfilled }) {
+        const undo = dispatch(marketApi.util.updateQueryData('myEligibility', undefined, (list) => {
+          if (!list.some((e) => e.walletAddress === walletAddress)) list.push({ id: `pending-${walletAddress}`, walletAddress, eligibilityStatus: 'PENDING', reason: null, onChainSyncedAt: null });
+        }));
+        queryFulfilled.catch(undo.undo);
+      },
+    }),
     faucet: b.mutation<{ amount: string; transactionHash: string; disclosure: string }, void>({ query: () => ({ url: '/demo/faucet', method: 'POST' }), invalidatesTags: ['Portfolio', 'Txs'] }),
     portfolio: b.query<PortfolioDto, void>({ query: () => '/portfolio', providesTags: ['Portfolio'] }),
     subscribe: b.mutation<SubscriptionPrep, { offeringId: string; walletAddress: string; shares: string; idempotencyKey: string }>({
@@ -39,6 +48,13 @@ export const marketApi = api.injectEndpoints({
     }),
     submitSigned: b.mutation<{ id: string; status: string; transactionHash: string }, { id: string; signedXdr: string }>({
       query: ({ id, signedXdr }) => ({ url: `/transactions/${id}/submit`, method: 'POST', body: { signedXdr } }),
+      // Optimistic: once the wallet has signed, the transaction shows as submitted straight away. Balances are never changed here;
+      // they only move when the ledger confirms.
+      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+        const one = dispatch(marketApi.util.updateQueryData('getTx', id, (t) => { t.status = 'SUBMITTED'; }));
+        const all = dispatch(marketApi.util.updateQueryData('listTxs', undefined, (page) => { const t = page.items.find((x) => x.id === id); if (t) t.status = 'SUBMITTED'; }));
+        queryFulfilled.catch(() => { one.undo(); all.undo(); });
+      },
     }),
     getTx: b.query<TxDto, string>({ query: (id) => `/transactions/${id}`, providesTags: ['Txs'] }),
     listTxs: b.query<Page<TxDto>, void>({ query: () => ({ url: '/transactions', params: { pageSize: 50 } }), providesTags: ['Txs'] }),

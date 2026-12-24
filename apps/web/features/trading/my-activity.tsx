@@ -61,7 +61,7 @@ function TradeRow({ t }: { t: TradeDto }) {
       {t.status === 'SETTLEMENT_PENDING' && <p className="text-label text-fg-muted">Collecting signatures / confirming on Stellar Testnet. Not final until confirmed.</p>}
       {t.status === 'FAILED' && <p className="text-label text-danger-fg">{t.failureReason ?? 'Settlement did not complete.'} No assets moved.</p>}
       {t.settlementTransaction?.transactionHash && <a className="num text-label text-brand hover:underline" href={stellarExpert(t.settlementTransaction.transactionHash)} target="_blank" rel="noreferrer">View on Stellar Expert</a>}
-      {['MATCHED', 'SETTLEMENT_PENDING'].includes(t.status) && <div><Button size="sm" loading={busy} onClick={settle}>{t.status === 'MATCHED' ? 'Start settlement & sign' : 'Sign settlement'}</Button></div>}
+      {['MATCHED', 'SETTLEMENT_PENDING'].includes(t.status) && <div><Button size="sm" data-tour="trade-sign" data-trade={t.id} loading={busy} onClick={settle}>{t.status === 'MATCHED' ? 'Start settlement & sign' : 'Sign settlement'}</Button></div>}
       {err && <p role="alert" className="text-label text-danger-fg">{err}</p>}
     </li>
   );

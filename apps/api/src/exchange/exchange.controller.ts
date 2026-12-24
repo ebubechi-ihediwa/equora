@@ -88,7 +88,7 @@ export class OrdersController {
       where: { OR: [{ buyOrder: { investorId: u.id } }, { sellOrder: { investorId: u.id } }] }, include: { offering: { select: { ticker: true } }, buyOrder: { select: { investorId: true } }, settlementTransaction: { select: { transactionHash: true, status: true } } },
       orderBy: { createdAt: 'desc' }, take: 100,
     });
-    return trades.map(({ buyOrder, authEntries: _a, buyerSignature: _b, sellerSignature: _s, ...t }) => ({ ...t, role: buyOrder.investorId === u.id ? 'BUYER' : 'SELLER' }));
+    return trades.map(({ buyOrder, authEntries: _a, buyerSignature, sellerSignature, ...t }) => ({ ...t, role: buyOrder.investorId === u.id ? 'BUYER' : 'SELLER', signed: { buyer: !!buyerSignature, seller: !!sellerSignature } }));
   }
 
   @Roles('INVESTOR') @Post('trades/:id/settlement')

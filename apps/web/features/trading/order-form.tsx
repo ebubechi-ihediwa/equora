@@ -10,8 +10,8 @@ import { useAccountFunding } from '@/features/wallet/hooks/use-account-funding';
 import { FundAccountNotice } from '@/features/wallet/components/fund-account-notice';
 import { useWallet } from '@/features/wallet/hooks/use-wallet';
 import { dusd, shares } from '@/features/market/format';
-import { guideClearSkip, guideShouldAutoStart, showGuideStep, type GuideStep } from './trade-guide';
-import { useAvailabilityQuery, useCreateOrderMutation } from './trading-api';
+import { FOLLOWS_TRADE, guideClearSkip, guideShouldAutoStart, showGuideStep, type GuideStep } from './trade-guide';
+import { useAvailabilityQuery, useCreateOrderMutation, useMyTradesQuery } from './trading-api';
 
 const PRICE = /^\d{1,9}(\.\d{1,7})?$/;
 const QTY = /^[1-9]\d{0,9}$/;
@@ -27,6 +27,13 @@ export function OrderForm({ offeringId, ticker, refPrice, units = 'shares' }: { 
   const [review, setReview] = useState(false); const [error, setError] = useState<string | null>(null);
   const key = useRef<string>(crypto.randomUUID());
   const [guide, setGuide] = useState<GuideStep | null>(null);
+  const [guideTrade, setGuideTrade] = useState<string | null>(null);
+  // After a match the guide follows that trade through signing and settlement.
+  const { data: myTrades } = useMyTradesQuery(undefined, { skip: !guideTrade || !guide, pollingInterval: 3000 });
+  const followed = myTrades?.find((t) => t.id === guideTrade);
+  const wanted: GuideStep | null = !followed ? null : followed.status === 'SETTLED' ? 'done' : followed.status === 'FAILED' ? 'failed'
+    : followed.status === 'MATCHED' ? 'sign' : followed.signed[followed.role === 'BUYER' ? 'buyer' : 'seller'] ? 'waiting' : 'sign';
+  if (guide && FOLLOWS_TRADE.includes(guide) && wanted && wanted !== guide) setGuide(wanted); // adjust during render
   const dispatch = useAppDispatch();
   const draft = useAppSelector((st) => st.ui.orderDraft);
   // Clicking an order-book row prefills this form; the draft is consumed once applied.
@@ -45,9 +52,9 @@ export function OrderForm({ offeringId, ticker, refPrice, units = 'shares' }: { 
   useEffect(() => {
     if (!guide) return;
     let remove: (() => void) | undefined; let cancelled = false;
-    const t = setTimeout(() => { void showGuideStep(guide, () => setGuide(null)).then((r) => { if (cancelled) r(); else remove = r; }); }, 250);
+    const t = setTimeout(() => { void showGuideStep(guide, () => setGuide(null), guideTrade).then((r) => { if (cancelled) r(); else remove = r; }); }, 250);
     return () => { cancelled = true; clearTimeout(t); remove?.(); };
-  }, [guide]);
+  }, [guide, guideTrade]);
 
   const okQty = QTY.test(qty), okPrice = PRICE.test(price) && parseUnits(price, PAYMENT_DECIMALS) > 0n;
   const total = useMemo(() => (okQty && okPrice ? totalCost(BigInt(qty), parseUnits(price, PAYMENT_DECIMALS)) : null), [okQty, okPrice, qty, price]);
@@ -60,7 +67,8 @@ export function OrderForm({ offeringId, ticker, refPrice, units = 'shares' }: { 
     try {
       const r = await create({ offeringId, walletAddress: w.address, side, quantity: qty, limitPrice: price, idempotencyKey: key.current }).unwrap();
       key.current = crypto.randomUUID(); setReview(false); setQty('');
-      setGuide((g) => (g ? (r.trades.length ? 'matched' : 'resting') : g));
+      setGuideTrade(r.trades[0]?.id ?? null);
+      setGuide((g) => (g ? (r.trades.length ? 'sign' : 'resting') : g));
       toast.success(r.trades.length ? `${r.trades.length} match${r.trades.length > 1 ? 'es' : ''} found — awaiting settlement` : 'Order placed');
     } catch (e) { setError((e as { message?: string }).message ?? 'Order failed.'); setReview(false); setGuide((g) => (g === 'confirm' ? 'review' : g)); }
   }
