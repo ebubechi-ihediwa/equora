@@ -97,3 +97,19 @@ export class SubmitSignedDto {
 export class StatusQuery {
   @IsOptional() @IsString() @MaxLength(30) status?: string;
 }
+
+export class UserStatusDto {
+  @IsIn(['ACTIVE', 'SUSPENDED']) status!: 'ACTIVE' | 'SUSPENDED';
+  @IsOptional() @IsString() @MaxLength(300) reason?: string;
+}
+
+export class PauseOfferingDto {
+  @IsIn([true, false]) paused!: boolean;
+}
+
+export class AdminListQuery {
+  @IsOptional() @IsString() @MaxLength(80) q?: string;
+  @IsOptional() @IsString() @MaxLength(30) role?: string;
+  @IsOptional() @IsString() @MaxLength(60) action?: string;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) take?: number;
+}

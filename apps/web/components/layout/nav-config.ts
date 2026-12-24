@@ -1,4 +1,4 @@
-import { Activity, Building2, CandlestickChart, Compass, Landmark, Layers, LayoutDashboard, PieChart, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { Activity, Building2, ClipboardCheck, CandlestickChart, Compass, Landmark, Layers, LayoutDashboard, PieChart, ScrollText, Server, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
 import type { Role } from '@equora/shared';
 
 export interface NavItem { label: string; href: string; icon: LucideIcon }
@@ -21,7 +21,14 @@ export const NAV: Record<'INVESTOR' | 'ISSUER' | 'ADMIN', NavItem[]> = {
     { label: 'Companies', href: '/issuer/companies', icon: Building2 },
     { label: 'Offerings', href: '/issuer/offerings', icon: Layers },
   ],
-  ADMIN: [{ label: 'Overview', href: '/admin/overview', icon: ShieldCheck }],
+  ADMIN: [
+    { label: 'Overview', href: '/admin/overview', icon: ShieldCheck },
+    { label: 'Reviews', href: '/admin/reviews', icon: ClipboardCheck },
+    { label: 'Offerings', href: '/admin/offerings', icon: Layers },
+    { label: 'Users', href: '/admin/users', icon: Users },
+    { label: 'Audit log', href: '/admin/audit', icon: ScrollText },
+    { label: 'System', href: '/admin/system', icon: Server },
+  ],
 };
 
 export const areaForRoles = (roles: readonly Role[]): keyof typeof NAV =>
