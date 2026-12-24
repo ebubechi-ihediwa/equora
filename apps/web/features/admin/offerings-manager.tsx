@@ -10,7 +10,7 @@ import { Progress } from '@/components/ui/progress';
 import { EmptyState, ErrorState, LoadingState } from '@/components/shared/states';
 import { date, dusd, shares } from '../market/format';
 import { useActivateOfferingMutation, useAdminOfferingsQuery, useDeployOfferingMutation, type OfferingDto } from '../market/market-api';
-import { usePauseOfferingMutation } from './admin-api';
+import { usePauseOfferingMutation, useSetOracleMutation, useAdminSystemQuery } from './admin-api';
 import { errMsg } from './util';
 
 const CID = /^C[A-Z2-7]{55}$/;
@@ -27,8 +27,21 @@ function ManualActivate({ id }: { id: string }) {
   );
 }
 
+function OracleRow({ o }: { o: OfferingDto }) {
+  const { data: sys } = useAdminSystemQuery(); const [save, { isLoading }] = useSetOracleMutation();
+  const [symbol, setSymbol] = useState(o.oracleSymbol ?? ''); const [divisor, setDivisor] = useState(o.oracleDivisor ?? '1');
+  if (!sys?.oracle.contractId) return <p className="text-label text-fg-muted">No price oracle is configured (set ORACLE_CONTRACT_ID). Order prices are checked against the last trade instead.</p>;
+  return (
+    <form className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]" onSubmit={(e) => { e.preventDefault(); save({ id: o.id, symbol: symbol.trim().toUpperCase(), divisor: symbol.trim() ? divisor.trim() : undefined }).unwrap().then(() => toast.success(symbol.trim() ? `Anchored to the ${symbol.trim().toUpperCase()} feed` : 'Feed cleared')).catch((x) => toast.error(errMsg(x))); }}>
+      <Input aria-label="Price feed symbol" placeholder="Feed symbol, e.g. XAU (blank to clear)" value={symbol} onChange={(e) => setSymbol(e.target.value)} className="num uppercase" />
+      <Input aria-label="Feed units per share" placeholder="Feed units per share, e.g. 31.1034768" value={divisor} onChange={(e) => setDivisor(e.target.value)} className="num" disabled={!symbol.trim()} />
+      <Button type="submit" size="sm" loading={isLoading}>Save feed</Button>
+    </form>
+  );
+}
+
 function Row({ o }: { o: OfferingDto }) {
-  const [deploy, { isLoading: deploying }] = useDeployOfferingMutation(); const [pause, { isLoading: pausing }] = usePauseOfferingMutation(); const [manual, setManual] = useState(false);
+  const [deploy, { isLoading: deploying }] = useDeployOfferingMutation(); const [pause, { isLoading: pausing }] = usePauseOfferingMutation(); const [manual, setManual] = useState(false); const [feed, setFeed] = useState(false);
   const sold = BigInt(o.totalShares) - BigInt(o.availableShares); const p = BigInt(o.totalShares) > 0n ? Number((sold * 10_000n) / BigInt(o.totalShares)) / 100 : 0;
   const live = ['OPEN', 'FULLY_SUBSCRIBED', 'CLOSED', 'PAUSED'].includes(o.status);
   return (
@@ -44,10 +57,12 @@ function Row({ o }: { o: OfferingDto }) {
       <div className="flex flex-wrap gap-2">
         {o.status === 'APPROVED' && <Button size="sm" variant="secondary" loading={deploying} onClick={() => deploy(o.id).unwrap().then((r) => toast.success(r.started ? 'Deployment started' : 'Deployment already running')).catch((x) => toast.error(errMsg(x)))}><RefreshCw aria-hidden /> Retry deployment</Button>}
         {o.status === 'APPROVED' && <Button size="sm" variant="ghost" onClick={() => setManual((m) => !m)}>{manual ? 'Hide manual entry' : 'Paste contract IDs instead'}</Button>}
+        {live && <Button size="sm" variant="ghost" onClick={() => setFeed((f) => !f)}>{feed ? 'Hide price feed' : o.oracleSymbol ? `Price feed: ${o.oracleSymbol}` : 'Price feed'}</Button>}
         {o.status === 'OPEN' && <Button size="sm" variant="secondary" loading={pausing} onClick={() => pause({ id: o.id, paused: true }).unwrap().then(() => toast.success('Subscriptions paused')).catch((x) => toast.error(errMsg(x)))}><Pause aria-hidden /> Pause subscriptions</Button>}
         {o.status === 'PAUSED' && <Button size="sm" loading={pausing} onClick={() => pause({ id: o.id, paused: false }).unwrap().then(() => toast.success('Subscriptions resumed')).catch((x) => toast.error(errMsg(x)))}><Play aria-hidden /> Resume</Button>}
       </div>
       {manual && <ManualActivate id={o.id} />}
+      {feed && <OracleRow o={o} />}
     </Card>
   );
 }

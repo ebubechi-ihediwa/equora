@@ -5,7 +5,7 @@ import type { CompanyDto, Page } from '../companies/companies-api';
 export interface OfferingDto {
   id: string; companyId: string; name: string; ticker: string; shareClass: string; totalShares: string; availableShares: string; pricePerShare: string;
   offeringTarget: string; equityBps: number; minimumSubscription: string | null; maximumSubscription: string | null; startDate: string; endDate: string;
-  eligibilityNotes: string | null; status: string; reviewNote: string | null; tokenContractId: string | null; offeringContractId: string | null;
+  eligibilityNotes: string | null; oracleSymbol?: string | null; oracleDivisor?: string | null; status: string; reviewNote: string | null; tokenContractId: string | null; offeringContractId: string | null;
   company: CompanyDto;
 }
 export interface CompanyDetail extends CompanyDto { offerings: OfferingDto[]; reviewNote?: string | null }

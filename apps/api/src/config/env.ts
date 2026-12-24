@@ -42,6 +42,17 @@ export const envSchema = z.object({
   /** Server-side platform signer; only for operations the platform itself must authorise (never user funds). */
   PLATFORM_SIGNER_SECRET: z.string().optional(),
   /** Deploy token + offering contracts automatically when an admin approves an offering. Set to "false" to paste IDs by hand. */
+  /** Read token events from the chain and keep holdings in step. */
+  EVENT_INDEXER: z.enum(['true', 'false']).default('true'),
+  EVENT_INDEXER_INTERVAL_MS: z.coerce.number().int().min(2000).optional(),
+  /** SEP-40 price oracle (e.g. Reflector) used as the reference price for offerings that name a feed symbol. */
+  ORACLE_CONTRACT_ID: z.string().regex(/^C[A-Z2-7]{55}$/).optional(),
+  ORACLE_MAX_AGE_SECONDS: z.coerce.number().int().min(30).optional(),
+  /** Reject limit orders further than this from the reference price. Set PRICE_BANDS=false to disable. */
+  PRICE_BANDS: z.enum(['true', 'false']).default('true'),
+  ORACLE_BAND_BPS: z.coerce.number().int().min(10).max(9000).optional(),
+  MARKET_BAND_BPS: z.coerce.number().int().min(10).max(9000).optional(),
+  OPENING_BAND_BPS: z.coerce.number().int().min(10).max(9000).optional(),
   AUTO_DEPLOY_OFFERINGS: z.enum(['true', 'false']).default('true'),
   /** Directory holding the compiled equity_token.wasm / offering.wasm. Defaults to contracts/target/wasm32v1-none/release. */
   CONTRACTS_WASM_DIR: z.string().optional(),

@@ -11,6 +11,8 @@ export interface AuditRow { id: string; at: string; action: string; entityType: 
 export interface SystemStatus {
   network: string; rpc: { ok: boolean; latestLedger?: number; error?: string }; signer: { address: string | null; exists: boolean | null }; autoDeploy: boolean;
   contracts: { paymentAsset: string | null; exchange: string | null }; pushEnabled: boolean; rpcUrl: string;
+  indexer: { enabled: boolean; lastRunAt: string | null; lastError: string | null; tokens: number; eventsSeen: number; holdingsUpdated: number; latestLedger: number };
+  oracle: { contractId: string | null; bandsEnabled: boolean };
 }
 
 export const adminApi = api.injectEndpoints({
@@ -28,8 +30,9 @@ export const adminApi = api.injectEndpoints({
     }),
     adminAudit: b.query<AuditRow[], { q?: string; action?: string; take?: number }>({ query: (params) => ({ url: '/admin/audit', params }), providesTags: ['Admin'] }),
     adminSystem: b.query<SystemStatus, void>({ query: () => '/admin/system', providesTags: ['Admin'] }),
+    setOracle: b.mutation<unknown, { id: string; symbol: string; divisor?: string }>({ query: ({ id, ...body }) => ({ url: `/admin/offerings/${id}/oracle`, method: 'POST', body }), invalidatesTags: ['Admin', 'Orders'] }),
     pauseOffering: b.mutation<unknown, { id: string; paused: boolean }>({ query: ({ id, paused }) => ({ url: `/admin/offerings/${id}/pause`, method: 'POST', body: { paused } }), invalidatesTags: ['Admin', 'Offerings'] }),
   }),
 });
 
-export const { useAdminDashboardQuery, useAdminUsersQuery, useSetUserStatusMutation, useAdminAuditQuery, useAdminSystemQuery, usePauseOfferingMutation } = adminApi;
+export const { useAdminDashboardQuery, useAdminUsersQuery, useSetUserStatusMutation, useAdminAuditQuery, useAdminSystemQuery, usePauseOfferingMutation, useSetOracleMutation } = adminApi;

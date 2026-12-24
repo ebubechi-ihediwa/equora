@@ -23,6 +23,7 @@ export interface SettlementView {
 export const tradingApi = api.injectEndpoints({
   endpoints: (b) => ({
     markets: b.query<MarketDto[], void>({ query: () => '/markets', providesTags: ['Markets'] }),
+    reference: b.query<PriceReferenceDto, string>({ query: (id) => `/markets/${id}/reference`, providesTags: ['Orders'] }),
     book: b.query<BookDto, string>({ query: (id) => `/markets/${id}/book`, providesTags: ['Orders'] }),
     tape: b.query<TapeDto, string>({ query: (id) => `/markets/${id}/trades`, providesTags: ['Orders', 'Trades'] }),
     availability: b.query<AvailabilityDto, { id: string; wallet: string }>({ query: ({ id, wallet }) => ({ url: `/markets/${id}/availability`, params: { wallet } }), providesTags: ['Orders', 'Trades'] }),
@@ -42,4 +43,9 @@ export const tradingApi = api.injectEndpoints({
     signSettlement: b.mutation<SettlementView, { id: string; signature: string }>({ query: ({ id, signature }) => ({ url: `/trades/${id}/signature`, method: 'POST', body: { signature } }), invalidatesTags: ['Trades', 'Orders', 'Portfolio', 'Markets'] }),
   }),
 });
-export const { useMarketsQuery, useBookQuery, useTapeQuery, useAvailabilityQuery, useMyOrdersQuery, useMyTradesQuery, useCreateOrderMutation, useCancelOrderMutation, usePrepareSettlementMutation, useSettlementStatusMutation, useSignSettlementMutation } = tradingApi;
+export interface PriceReferenceDto {
+  reference: string; source: 'ORACLE' | 'LAST_TRADE' | 'OFFERING'; bandBps: number; low: string; high: string; asOf: string | null;
+  oracle: { symbol: string; ageSeconds: number } | null; note: string | null; enforced: boolean;
+}
+
+export const { useReferenceQuery, useMarketsQuery, useBookQuery, useTapeQuery, useAvailabilityQuery, useMyOrdersQuery, useMyTradesQuery, useCreateOrderMutation, useCancelOrderMutation, usePrepareSettlementMutation, useSettlementStatusMutation, useSignSettlementMutation } = tradingApi;

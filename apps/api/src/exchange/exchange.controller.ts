@@ -6,6 +6,7 @@ import { PrismaService } from '../database/prisma.service.js';
 import { CreateOrderDto, SignatureDto } from './exchange.dto.js';
 import { OrdersService, TRADABLE } from './orders.service.js';
 import { SettlementService } from './settlement.service.js';
+import { PriceReferenceService } from '../market/price-reference.service.js';
 import { IsOptional, Matches } from 'class-validator';
 
 class WalletQuery { @IsOptional() @Matches(/^G[A-Z2-7]{55}$/) wallet?: string }
@@ -13,7 +14,7 @@ class WalletQuery { @IsOptional() @Matches(/^G[A-Z2-7]{55}$/) wallet?: string }
 @ApiTags('markets')
 @Controller('markets')
 export class MarketsController {
-  constructor(private readonly prisma: PrismaService, private readonly orders: OrdersService, private readonly settlement: SettlementService) {}
+  constructor(private readonly prisma: PrismaService, private readonly orders: OrdersService, private readonly settlement: SettlementService, private readonly prices: PriceReferenceService) {}
 
   /** Market data is derived only from real settled trades and live resting orders. Nothing is invented. */
   @Public() @Get()
@@ -38,6 +39,15 @@ export class MarketsController {
         indicativePriceSource: last ? 'LAST_SETTLED_TRADE' : 'OFFERING_PRICE',
       };
     }));
+  }
+
+  /** Reference price and the allowed order band, so the form can warn before the server would refuse. */
+  @Public() @Get(':id/reference')
+  async reference(@Param('id', ParseUUIDPipe) id: string) {
+    const off = await this.prisma.equityOffering.findUnique({ where: { id } });
+    if (!off) throw new NotFoundException({ code: 'MARKET_NOT_FOUND', message: 'Market not found.' });
+    const r = await this.prices.reference(off);
+    return { reference: r.reference, source: r.source, bandBps: r.bandBps, low: r.low, high: r.high, asOf: r.asOf, oracle: r.oracle, note: r.note ?? null, enforced: this.prices.bandsEnabled };
   }
 
   @Public() @Get(':id/book')

@@ -27,6 +27,9 @@ export function SystemStatusPanel() {
       </ul></Card>
       <Card><CardTitle>Platform features</CardTitle><ul>
         <Row ok={data.autoDeploy} label={data.autoDeploy ? 'Automatic offering deployment on' : 'Automatic offering deployment off'} detail={data.autoDeploy ? 'Approving an offering deploys and opens its contracts.' : 'Needs PLATFORM_SIGNER_SECRET and PAYMENT_ASSET_ID, and AUTO_DEPLOY_OFFERINGS not set to false.'} />
+        <Row ok={data.indexer.enabled ? !data.indexer.lastError : null} label={data.indexer.enabled ? `Holdings indexer reading ${data.indexer.tokens} token${data.indexer.tokens === 1 ? '' : 's'}` : 'Holdings indexer off'} detail={data.indexer.enabled ? `${data.indexer.eventsSeen} events seen · ${data.indexer.holdingsUpdated} holdings refreshed${data.indexer.lastRunAt ? ` · last run ${new Date(data.indexer.lastRunAt).toLocaleTimeString()}` : ''}${data.indexer.lastError ? ` · ${data.indexer.lastError}` : ''}` : 'Holdings only refresh when a user opens the app.'} />
+        <Row ok={data.oracle.contractId ? true : null} label={data.oracle.contractId ? 'Price oracle connected' : 'No price oracle configured'} detail={data.oracle.contractId ?? 'Set ORACLE_CONTRACT_ID to anchor order prices to a live feed.'} />
+        <Row ok={data.oracle.bandsEnabled} label={data.oracle.bandsEnabled ? 'Order price bands on' : 'Order price bands off'} detail="Orders far from the reference price are refused (fat-finger protection)." />
         <Row ok={data.pushEnabled} label={data.pushEnabled ? 'Web push notifications on' : 'Web push notifications off (in-app still works)'} detail={data.pushEnabled ? undefined : 'Set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY.'} />
       </ul></Card>
     </div>

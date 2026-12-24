@@ -7,8 +7,10 @@ import { AppConfig } from '../config/app-config.service.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { StellarService } from '../stellar/stellar.service.js';
-import { AdminListQuery, PauseOfferingDto, UserStatusDto } from './market.dto.js';
+import { AdminListQuery, OracleConfigDto, PauseOfferingDto, UserStatusDto } from './market.dto.js';
 import { OfferingDeployerService } from './offering-deployer.service.js';
+import { EventIndexerService } from './event-indexer.service.js';
+import { PriceReferenceService } from './price-reference.service.js';
 
 const DAY = 86_400_000;
 
@@ -20,6 +22,7 @@ export class AdminToolsController {
   constructor(
     private readonly prisma: PrismaService, private readonly audit: AuditService, private readonly stellar: StellarService,
     private readonly notifications: NotificationsService, private readonly deployer: OfferingDeployerService, private readonly config: AppConfig,
+    private readonly indexer: EventIndexerService, private readonly prices: PriceReferenceService,
   ) {}
 
   @Get('dashboard')
@@ -111,8 +114,21 @@ export class AdminToolsController {
     return {
       network: this.stellar.network.network, rpc, signer, autoDeploy: this.deployer.enabled,
       contracts: { paymentAsset: this.stellar.paymentAssetId, exchange: this.stellar.exchangeId },
-      pushEnabled: this.notifications.pushEnabled, rpcUrl: this.config.get('STELLAR_RPC_URL'),
+      pushEnabled: this.notifications.pushEnabled, indexer: this.indexer.status(),
+      oracle: { contractId: this.prices.oracleId, bandsEnabled: this.prices.bandsEnabled }, rpcUrl: this.config.get('STELLAR_RPC_URL'),
     };
+  }
+
+  /** Names the price-feed symbol (and units per share) that anchors this offering's order price band. */
+  @Post('offerings/:id/oracle')
+  async setOracle(@CurrentUser() admin: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: OracleConfigDto) {
+    const o = await this.prisma.equityOffering.findUnique({ where: { id } });
+    if (!o) throw new NotFoundException({ code: 'OFFERING_NOT_FOUND', message: 'Offering not found.' });
+    if (dto.symbol && !this.prices.oracleId) throw new BadRequestException({ code: 'ORACLE_NOT_CONFIGURED', message: 'No price oracle is configured (ORACLE_CONTRACT_ID).' });
+    if (dto.divisor && Number(dto.divisor) <= 0) throw new BadRequestException({ code: 'INVALID_DIVISOR', message: 'Units per share must be positive.' });
+    const r = await this.prisma.equityOffering.update({ where: { id }, data: { oracleSymbol: dto.symbol || null, oracleDivisor: dto.symbol ? dto.divisor ?? '1' : null } });
+    await this.audit.record({ actorId: admin.id, action: 'offering.oracle_set', entityType: 'offering', entityId: id, metadata: { symbol: dto.symbol || null, divisor: dto.divisor ?? null } });
+    return { id: r.id, oracleSymbol: r.oracleSymbol, oracleDivisor: r.oracleDivisor, reference: (({ reference, source, low, high }) => ({ reference, source, low, high }))(await this.prices.reference(r)) };
   }
 
   /** Pauses or resumes primary subscriptions. The offering contract is switched on-chain too, so the chain agrees with the database. */

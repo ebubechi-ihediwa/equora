@@ -3,6 +3,8 @@ import { parseUnits, PAYMENT_DECIMALS } from '@equora/shared';
 import { PrismaService } from '../database/prisma.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { StellarService } from '../stellar/stellar.service.js';
+import { PriceReferenceService } from '../market/price-reference.service.js';
+import { withinBand } from '../market/price-band.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { Order, Prisma, Trade } from '../generated/prisma/client.js';
 import type { CreateOrderDto } from './exchange.dto.js';
@@ -18,7 +20,7 @@ export { deriveOrderStatus };
 
 @Injectable()
 export class OrdersService {
-  constructor(private readonly prisma: PrismaService, private readonly stellar: StellarService, private readonly audit: AuditService, private readonly notifications: NotificationsService) {}
+  constructor(private readonly prisma: PrismaService, private readonly stellar: StellarService, private readonly audit: AuditService, private readonly notifications: NotificationsService, private readonly prices: PriceReferenceService) {}
 
   /** Serialises book mutations per market, then per wallet (always in that order → no deadlocks). */
   private async lock(db: Db, ...keys: string[]) {
@@ -62,6 +64,13 @@ export class OrdersService {
     const qty = BigInt(dto.quantity);
     const price = parseUnits(dto.limitPrice, PAYMENT_DECIMALS);
     if (price <= 0n) throw fail('INVALID_PRICE', 'Price must be greater than zero.');
+    if (this.prices.bandsEnabled) {
+      const ref = await this.prices.reference(off);
+      if (!withinBand(price, ref)) {
+        const f = (v: bigint) => (Number(v) / 10 ** PAYMENT_DECIMALS).toFixed(2);
+        throw fail('PRICE_OUT_OF_BAND', `Your price is outside the allowed range of ${f(ref.low)} to ${f(ref.high)} DUSD (${ref.bandBps / 100}% around the ${ref.source === 'ORACLE' ? `live ${ref.oracle?.symbol} price` : ref.source === 'LAST_TRADE' ? 'last trade' : 'offering price'} of ${f(ref.reference)}). Check the price for a typo.`);
+      }
+    }
     const [dusd, equity] = await Promise.all([this.stellar.balanceOf(this.stellar.paymentAssetId!, dto.walletAddress), this.stellar.balanceOf(off.tokenContractId, dto.walletAddress)]);
 
     const result = await this.prisma.$transaction(async (db) => {

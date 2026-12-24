@@ -5,3 +5,5 @@ process.env.AUTH_SECRET = 'test-secret-test-secret-test-secret-0123456789';
 process.env.RATE_LIMIT_ENABLED = process.env.RATE_LIMIT_ENABLED ?? 'false';
 process.env.LOG_LEVEL = process.env.LOG_LEVEL ?? 'silent';
 process.env.SWAGGER_ENABLED = 'false';
+// Trade-mechanics tests use deliberately extreme prices; the price band has its own unit tests.
+process.env.PRICE_BANDS = 'false';

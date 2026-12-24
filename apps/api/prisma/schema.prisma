@@ -215,6 +215,9 @@ model EquityOffering {
   startDate           DateTime
   endDate             DateTime
   eligibilityNotes    String?
+  /// Optional price-oracle feed symbol (e.g. XAU) used as the reference price, and how many feed units make one share (e.g. 31.1034768 g per oz).
+  oracleSymbol        String?
+  oracleDivisor       String?
   status              OfferingStatus @default(DRAFT)
   reviewNote          String?
   tokenContractId     String?
@@ -529,4 +532,15 @@ model Job {
 
   @@index([status, runAt])
   @@map("jobs")
+}
+
+// ───────────────────────── Chain indexing ─────────────────────────
+
+/// How far the event indexer has read for one contract (key = `events:<contractId>`). Holdings are re-read from chain, so replays are harmless.
+model ChainCursor {
+  key       String   @id
+  ledger    Int
+  updatedAt DateTime @updatedAt
+
+  @@map("chain_cursors")
 }

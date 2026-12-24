@@ -113,3 +113,10 @@ export class AdminListQuery {
   @IsOptional() @IsString() @MaxLength(60) action?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) take?: number;
 }
+
+export class OracleConfigDto {
+  /** Feed symbol such as XAU, or empty to clear. */
+  @IsString() @Matches(/^([A-Z0-9]{2,12})?$/) symbol!: string;
+  /** Feed units per share as a decimal (e.g. 31.1034768 grams per ounce). */
+  @IsOptional() @Matches(/^\d{1,6}(\.\d{1,7})?$/) divisor?: string;
+}
