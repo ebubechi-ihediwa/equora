@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { parseUnits, PAYMENT_DECIMALS, totalCost } from '@equora/shared';
 import { Button } from '@/components/ui/button';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { clearOrderDraft, setMarketTab } from '@/store/ui-slice';
+import { clearOrderDraft } from '@/store/ui-slice';
 import { useAccountFunding } from '@/features/wallet/hooks/use-account-funding';
 import { FundAccountNotice } from '@/features/wallet/components/fund-account-notice';
 import { useWallet } from '@/features/wallet/hooks/use-wallet';
@@ -44,12 +44,10 @@ export function OrderForm({ offeringId, ticker, refPrice, units = 'shares' }: { 
   // The guide highlights whatever the current step needs; the form moves it along as the person acts.
   useEffect(() => {
     if (!guide) return;
-    // The step may point at a tab that is not open yet.
-    if (guide === 'matched') dispatch(setMarketTab('executions')); else if (guide === 'resting') dispatch(setMarketTab('orders'));
     let remove: (() => void) | undefined; let cancelled = false;
     const t = setTimeout(() => { void showGuideStep(guide, () => setGuide(null)).then((r) => { if (cancelled) r(); else remove = r; }); }, 250);
     return () => { cancelled = true; clearTimeout(t); remove?.(); };
-  }, [guide, dispatch]);
+  }, [guide]);
 
   const okQty = QTY.test(qty), okPrice = PRICE.test(price) && parseUnits(price, PAYMENT_DECIMALS) > 0n;
   const total = useMemo(() => (okQty && okPrice ? totalCost(BigInt(qty), parseUnits(price, PAYMENT_DECIMALS)) : null), [okQty, okPrice, qty, price]);
@@ -63,7 +61,6 @@ export function OrderForm({ offeringId, ticker, refPrice, units = 'shares' }: { 
       const r = await create({ offeringId, walletAddress: w.address, side, quantity: qty, limitPrice: price, idempotencyKey: key.current }).unwrap();
       key.current = crypto.randomUUID(); setReview(false); setQty('');
       setGuide((g) => (g ? (r.trades.length ? 'matched' : 'resting') : g));
-      dispatch(setMarketTab(r.trades.length ? 'executions' : 'orders')); // show the person what their order became
       toast.success(r.trades.length ? `${r.trades.length} match${r.trades.length > 1 ? 'es' : ''} found — awaiting settlement` : 'Order placed');
     } catch (e) { setError((e as { message?: string }).message ?? 'Order failed.'); setReview(false); setGuide((g) => (g === 'confirm' ? 'review' : g)); }
   }
