@@ -30,6 +30,7 @@ export class SubscriptionsController {
     if (now < o.startDate || now > o.endDate) throw fail('OUTSIDE_WINDOW', 'This offering is outside its subscription window.');
     const wallet = await this.prisma.wallet.findFirst({ where: { userId: user.id, publicKey: dto.walletAddress, isVerified: true } });
     if (!wallet) throw new ForbiddenException({ code: 'WALLET_NOT_VERIFIED', message: 'Connect and verify this wallet before subscribing.' });
+    await this.stellar.assertAccountFunded(dto.walletAddress);
     const e = await this.prisma.investorEligibility.findUnique({ where: { walletAddress: dto.walletAddress } });
     if (!e || e.userId !== user.id || e.eligibilityStatus !== 'APPROVED') throw new ForbiddenException({ code: 'NOT_ELIGIBLE', message: 'This wallet is not approved as an eligible demo investor yet.' });
 

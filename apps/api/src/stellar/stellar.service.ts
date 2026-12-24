@@ -75,6 +75,27 @@ export class StellarService {
     }
   }
 
+  /**
+   * Whether the classic account exists on the ledger. A Soroban authorisation for a G-address is checked against that account, so an
+   * unfunded wallet fails at settlement with an opaque "Auth, InvalidAction". "Not found" is re-checked once because the RPC node can blip.
+   */
+  async accountExists(address: string): Promise<boolean> {
+    for (let attempt = 0; ; attempt++) {
+      try { await this.server.getAccount(address); return true; } catch (e) {
+        if (/not found/i.test((e as Error).message ?? '')) { if (attempt === 0) { await new Promise((r) => setTimeout(r, 400)); continue; } return false; }
+        if (attempt === 0) { await new Promise((r) => setTimeout(r, 400)); continue; }
+        throw new ServiceUnavailableException({ code: 'CHAIN_UNAVAILABLE', message: 'The Stellar network is temporarily unavailable. Try again shortly.' });
+      }
+    }
+  }
+
+  /** Throws a clear, actionable error before any order or subscription is taken from an unfunded wallet. */
+  async assertAccountFunded(address: string): Promise<void> {
+    if (!(await this.accountExists(address))) {
+      throw new HttpException({ code: 'ACCOUNT_NOT_FUNDED', message: 'This wallet\'s Stellar account has not been created on Testnet yet. Fund it first (free Testnet XLM) and try again.' }, 409);
+    }
+  }
+
   private async build(source: string, contractId: string, method: string, args: xdr.ScVal[]): Promise<Transaction> {
     const account = await this.rpcRead('account lookup', () => this.server.getAccount(source));
     return new TransactionBuilder(account, { fee: '1000000', networkPassphrase: this.passphrase })

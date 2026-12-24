@@ -6,9 +6,11 @@ import { parseUnits, PAYMENT_DECIMALS, totalCost } from '@equora/shared';
 import { Button } from '@/components/ui/button';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { clearOrderDraft } from '@/store/ui-slice';
+import { useAccountFunding } from '@/features/wallet/hooks/use-account-funding';
+import { FundAccountNotice } from '@/features/wallet/components/fund-account-notice';
 import { useWallet } from '@/features/wallet/hooks/use-wallet';
 import { dusd, shares } from '@/features/market/format';
-import { startTradeTour, tradeTourSeen } from './trade-tour';
+import { guideClearSkip, guideShouldAutoStart, showGuideStep, type GuideStep } from './trade-guide';
 import { useAvailabilityQuery, useCreateOrderMutation } from './trading-api';
 
 const PRICE = /^\d{1,9}(\.\d{1,7})?$/;
@@ -17,27 +19,35 @@ const QTY = /^[1-9]\d{0,9}$/;
 /** Limit orders only. Review before submit; quantity committed to a match cannot be cancelled. */
 export function OrderForm({ offeringId, ticker, refPrice, units = 'shares' }: { offeringId: string; ticker: string; refPrice: string; units?: string }) {
   const w = useWallet();
+  const funding = useAccountFunding();
   const { data: av } = useAvailabilityQuery({ id: offeringId, wallet: w.address ?? '' }, { skip: !w.address || !w.isVerified, pollingInterval: 20000 });
   const [create, { isLoading }] = useCreateOrderMutation();
   const [side, setSide] = useState<'BUY' | 'SELL'>('BUY');
   const [qty, setQty] = useState(''); const [price, setPrice] = useState('');
   const [review, setReview] = useState(false); const [error, setError] = useState<string | null>(null);
   const key = useRef<string>(crypto.randomUUID());
+  const [guide, setGuide] = useState<GuideStep | null>(null);
   const dispatch = useAppDispatch();
   const draft = useAppSelector((st) => st.ui.orderDraft);
   // Clicking an order-book row prefills this form; the draft is consumed once applied.
   const [seen, setSeen] = useState(0);
   if (draft && draft.nonce !== seen) { // adjust state during render rather than in an effect
     setSeen(draft.nonce); setSide(draft.side); setPrice(draft.price); setQty(draft.qty); setReview(false); setError(null);
+    if (guideShouldAutoStart()) setGuide('review');
   }
   useEffect(() => {
     if (!draft) return;
     dispatch(clearOrderDraft());
     document.getElementById('order-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    // First time someone acts on an order-book row, walk them through what happens next.
-    // (No cleanup: clearing the draft re-runs this effect, which would cancel the timer.)
-    if (!tradeTourSeen()) setTimeout(() => void startTradeTour(), 600);
   }, [draft, dispatch]);
+
+  // The guide highlights whatever the current step needs; the form moves it along as the person acts.
+  useEffect(() => {
+    if (!guide) return;
+    let remove: (() => void) | undefined; let cancelled = false;
+    const t = setTimeout(() => { void showGuideStep(guide, () => setGuide(null)).then((r) => { if (cancelled) r(); else remove = r; }); }, 250);
+    return () => { cancelled = true; clearTimeout(t); remove?.(); };
+  }, [guide]);
 
   const okQty = QTY.test(qty), okPrice = PRICE.test(price) && parseUnits(price, PAYMENT_DECIMALS) > 0n;
   const total = useMemo(() => (okQty && okPrice ? totalCost(BigInt(qty), parseUnits(price, PAYMENT_DECIMALS)) : null), [okQty, okPrice, qty, price]);
@@ -50,8 +60,9 @@ export function OrderForm({ offeringId, ticker, refPrice, units = 'shares' }: { 
     try {
       const r = await create({ offeringId, walletAddress: w.address, side, quantity: qty, limitPrice: price, idempotencyKey: key.current }).unwrap();
       key.current = crypto.randomUUID(); setReview(false); setQty('');
+      setGuide((g) => (g ? (r.trades.length ? 'matched' : 'resting') : g));
       toast.success(r.trades.length ? `${r.trades.length} match${r.trades.length > 1 ? 'es' : ''} found — awaiting settlement` : 'Order placed');
-    } catch (e) { setError((e as { message?: string }).message ?? 'Order failed.'); setReview(false); }
+    } catch (e) { setError((e as { message?: string }).message ?? 'Order failed.'); setReview(false); setGuide((g) => (g === 'confirm' ? 'review' : g)); }
   }
 
   const box = 'flex items-center gap-3 bg-canvas p-4';
@@ -61,12 +72,13 @@ export function OrderForm({ offeringId, ticker, refPrice, units = 'shares' }: { 
 
   return (
     <div id="order-form" className="rounded-card bg-surface-card p-6 ring-1 ring-inset ring-border">
-      <div role="tablist" aria-label="Order side" className="flex h-8 w-[115px] items-center gap-0.5 rounded-[4px] bg-surface-deep p-0.5">
+      <div className="flex items-center justify-between gap-3"><div role="tablist" aria-label="Order side" className="flex h-8 w-[115px] items-center gap-0.5 rounded-[4px] bg-surface-deep p-0.5">
         {(['BUY', 'SELL'] as const).map((v) => (
           <button key={v} type="button" role="tab" aria-selected={side === v} onClick={() => { setSide(v); setReview(false); }} className={`h-7 flex-1 rounded-[4px] text-[14px] font-medium transition-colors ${side === v ? 'bg-fg text-canvas' : 'text-fg-muted hover:text-fg'}`}>{v === 'BUY' ? 'Buy' : 'Sell'}</button>
         ))}
-      </div>
-      <form className="mt-4" onSubmit={(e) => { e.preventDefault(); if (!ready) { w.open(); return; } if (okQty && okPrice && !over) setReview(true); }}>
+      </div><button type="button" className="text-label text-brand hover:underline" onClick={() => { guideClearSkip(); setGuide('review'); }}>Guide me</button></div>
+      {funding.needsFunding && <div className="mt-4"><FundAccountNotice onFund={funding.fund} funding={funding.funding} /></div>}
+      <form className="mt-4" onSubmit={(e) => { e.preventDefault(); if (!ready) { w.open(); return; } if (okQty && okPrice && !over) { setReview(true); setGuide((g) => (g === 'review' ? 'confirm' : g)); } }}>
         <div className="relative">
           <div className={`${box} rounded-t-card`}>
             <div data-tour="order-price" className="min-w-0 flex-1"><label htmlFor="o-price" className="text-[14px] font-medium text-fg-muted">Limit price</label>
@@ -87,11 +99,11 @@ export function OrderForm({ offeringId, ticker, refPrice, units = 'shares' }: { 
         {over && <p role="alert" className="mt-1 text-label text-danger-fg">{side === 'BUY' ? 'Exceeds your available DUSD.' : `Exceeds your available ${units}.`}</p>}
         <div data-tour="order-total" className="mt-3 flex justify-between text-body-sm font-medium"><span className="text-fg-muted">Estimated total</span><span className="num">{total !== null ? dusd(total) : '—'}</span></div>
         {!review ? (
-          <button data-tour="order-submit" type="submit" disabled={ready && (!okQty || !okPrice || over)} className="mt-4 flex h-[52px] w-full items-center justify-center rounded-[8px] bg-fg text-[18px] font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-40">{ready ? 'Review order' : 'Connect wallet'}</button>
+          <button data-tour="order-submit" type="submit" disabled={ready && (!okQty || !okPrice || over || funding.needsFunding)} className="mt-4 flex h-[52px] w-full items-center justify-center rounded-[8px] bg-fg text-[18px] font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-40">{ready ? 'Review order' : 'Connect wallet'}</button>
         ) : (
-          <div className="mt-4 space-y-3 rounded-card bg-canvas p-4">
+          <div data-tour="order-review" className="mt-4 space-y-3 rounded-card bg-canvas p-4">
             <p className="text-body-sm"><strong>{side === 'BUY' ? 'Buy' : 'Sell'} {shares(qty)} {ticker}</strong> at up to / at least <span className="num">{dusd(parseUnits(price, PAYMENT_DECIMALS))}</span> each. If it crosses the book it matches immediately, but <strong>a match is not a completed trade</strong> — both parties then sign settlement in their wallets.</p>
-            <div className="flex gap-2"><Button type="button" variant="secondary" onClick={() => setReview(false)}>Edit</Button><Button type="button" className="flex-1" loading={isLoading} onClick={submit}>Confirm {side === 'BUY' ? 'buy' : 'sell'} order</Button></div>
+            <div className="flex gap-2"><Button type="button" variant="secondary" onClick={() => { setReview(false); setGuide((g) => (g === 'confirm' ? 'review' : g)); }}>Edit</Button><Button type="button" className="flex-1" loading={isLoading} onClick={submit}>Confirm {side === 'BUY' ? 'buy' : 'sell'} order</Button></div>
           </div>
         )}
         {error && <p role="alert" className="mt-3 text-body-sm text-danger-fg">{error}</p>}

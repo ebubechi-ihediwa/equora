@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Field } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
+import { useAccountFunding } from '@/features/wallet/hooks/use-account-funding';
+import { FundAccountNotice } from '@/features/wallet/components/fund-account-notice';
 import { useWallet } from '@/features/wallet/hooks/use-wallet';
 import { signTransactionXdr, normalizeWalletError } from '@/features/wallet/services/wallet-kit';
 import { dusd, shares as fmtShares } from './format';
@@ -30,6 +32,7 @@ export function SubscribeCard({ o }: { o: OfferingDto }) {
   const cost = useMemo(() => (valid ? totalCost(BigInt(qty), BigInt(o.pricePerShare)) : null), [valid, qty, o.pricePerShare]);
   const open = o.status === 'OPEN';
   const ready = w.status === 'connected' && w.isVerified && w.canTransact;
+  const funding = useAccountFunding();
 
   async function run() {
     if (!w.address || !valid) return;
@@ -62,6 +65,8 @@ export function SubscribeCard({ o }: { o: OfferingDto }) {
       <div className="space-y-1"><CardTitle>Subscribe</CardTitle><CardDescription>Buy newly issued demo shares directly from the issuer, paid in DUSD.</CardDescription></div>
       {!open ? <p className="text-body-sm text-fg-tertiary">This offering is not open for subscription.</p> : !ready ? (
         <div className="space-y-3"><p className="text-body-sm text-fg-tertiary">Connect and verify your Testnet wallet to subscribe.</p><Button onClick={w.open}>Connect wallet</Button></div>
+      ) : funding.needsFunding ? (
+        <FundAccountNotice onFund={funding.fund} funding={funding.funding} />
       ) : !mine || mine.eligibilityStatus !== 'APPROVED' ? (
         <div className="space-y-3">
           <p className="text-body-sm text-fg-tertiary">

@@ -27,6 +27,12 @@ export class WalletsController {
   @Get(':id/balances')
   balances(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) { return this.wallets.balances(user.id, id); }
 
+  @Get(':id/account')
+  account(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) { return this.wallets.account(user.id, id); }
+
+  @Throttle({ default: { limit: 5, ttl: 60_000 } }) @HttpCode(200) @Post(':id/fund')
+  fund(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) { return this.wallets.fund(user.id, id); }
+
   @HttpCode(204) @Delete(':id')
   async remove(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<void> { await this.wallets.remove(user.id, id); }
 }

@@ -54,7 +54,7 @@ export const api = createApi({
   reducerPath: 'api',
   baseQuery,
   invalidationBehavior: 'immediately', // the default waits for every in-flight request, so one slow request could leave a list stale after an action
-  tagTypes: ['Wallets', 'Companies', 'Me', 'Offerings', 'Portfolio', 'Txs', 'Issuer', 'Admin', 'Eligibility', 'Markets', 'Orders', 'Trades'],
+  tagTypes: ['Funding', 'Wallets', 'Companies', 'Me', 'Offerings', 'Portfolio', 'Txs', 'Issuer', 'Admin', 'Eligibility', 'Markets', 'Orders', 'Trades'],
   endpoints: () => ({}),
 });
 

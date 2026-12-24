@@ -54,6 +54,7 @@ export class OrdersService {
     if (!off?.tokenContractId || !(TRADABLE as readonly string[]).includes(off.status)) throw new NotFoundException({ code: 'MARKET_NOT_OPEN', message: 'This market is not open for trading.' });
     const wallet = await this.prisma.wallet.findFirst({ where: { userId, publicKey: dto.walletAddress, isVerified: true } });
     if (!wallet) throw new ForbiddenException({ code: 'WALLET_NOT_VERIFIED', message: 'Connect and verify this wallet before trading.' });
+    await this.stellar.assertAccountFunded(dto.walletAddress);
     const elig = await this.prisma.investorEligibility.findUnique({ where: { walletAddress: dto.walletAddress } });
     if (!elig || elig.userId !== userId || elig.eligibilityStatus !== 'APPROVED') throw new ForbiddenException({ code: 'NOT_ELIGIBLE', message: 'This wallet is not approved as an eligible demo investor.' });
 

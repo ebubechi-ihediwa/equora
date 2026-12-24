@@ -15,7 +15,7 @@ export function MyOrders({ offeringId }: { offeringId: string }) {
   const [cancel, { isLoading }] = useCancelOrderMutation();
   const rows = (data ?? []).filter((o) => o.offeringId === offeringId).slice(0, 15);
   return (
-    <Card className={DETAIL_CARD}><CardTitle className={DETAIL_TITLE}>Your orders</CardTitle>
+    <Card data-tour="order-orders" className={DETAIL_CARD}><CardTitle className={DETAIL_TITLE}>Your orders</CardTitle>
       {!rows.length ? <p className="text-body-sm text-fg-tertiary">No orders in this market.</p> : (
         <ul className="divide-y divide-border">{rows.map((o) => (
           <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-body-sm">

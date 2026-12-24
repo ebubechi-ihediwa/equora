@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import type { WalletDto } from '@equora/shared';
 import { AppConfig } from '../config/app-config.service.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { StellarService } from '../stellar/stellar.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { Wallet } from '../generated/prisma/client.js';
 import { isValidStellarPublicKey, verifyWalletSignature } from './sep53.js';
@@ -16,6 +17,7 @@ export class WalletsService {
     private readonly prisma: PrismaService,
     private readonly config: AppConfig,
     private readonly audit: AuditService,
+    private readonly stellar: StellarService,
   ) {}
 
   toDto(w: Wallet): WalletDto {
@@ -94,6 +96,30 @@ export class WalletsService {
     const res = await this.prisma.wallet.deleteMany({ where: { id, userId } });
     if (res.count === 0) throw new NotFoundException({ code: 'WALLET_NOT_FOUND', message: 'Wallet not found.' });
     await this.audit.record({ actorId: userId, action: 'wallet.removed', entityType: 'Wallet', entityId: id });
+  }
+
+  private async ownedWallet(userId: string, id: string) {
+    const wallet = await this.prisma.wallet.findFirst({ where: { id, userId } });
+    if (!wallet) throw new NotFoundException({ code: 'WALLET_NOT_FOUND', message: 'Wallet not found.' });
+    return wallet;
+  }
+
+  /** Whether the wallet's classic account exists on Testnet (trading and subscribing need it). */
+  async account(userId: string, id: string) {
+    const wallet = await this.ownedWallet(userId, id);
+    return { publicKey: wallet.publicKey, funded: await this.stellar.accountExists(wallet.publicKey) };
+  }
+
+  /** Creates and funds the account with free Testnet XLM through Friendbot. Only for a wallet the user has verified. */
+  async fund(userId: string, id: string) {
+    const wallet = await this.ownedWallet(userId, id);
+    if (!wallet.isVerified) throw new BadRequestException({ code: 'WALLET_NOT_VERIFIED', message: 'Verify this wallet before funding it.' });
+    if (!(await this.stellar.accountExists(wallet.publicKey))) {
+      const res = await fetch(`${this.config.get('FRIENDBOT_URL')}/?addr=${encodeURIComponent(wallet.publicKey)}`, { signal: AbortSignal.timeout(20_000) }).catch(() => null);
+      if (!res?.ok) throw new BadRequestException({ code: 'FUNDING_FAILED', message: 'The Testnet faucet could not fund this account. Try again in a moment.' });
+      await this.audit.record({ actorId: userId, action: 'wallet.fund', entityType: 'wallet', entityId: wallet.id });
+    }
+    return { publicKey: wallet.publicKey, funded: await this.stellar.accountExists(wallet.publicKey) };
   }
 
   /** Native XLM balance from Horizon (Testnet). Token balances are read from Soroban contracts from M2. */
