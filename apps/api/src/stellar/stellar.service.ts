@@ -61,14 +61,14 @@ export class StellarService {
   get platformAddress(): string { return this.platformKeypair().publicKey(); }
 
   /**
-   * Read-only RPC calls (account lookup, simulation) are safe to repeat, so one transient failure is retried once. A second failure becomes a clean 503
+   * Read-only RPC calls (account lookup, simulation) are safe to repeat, so a transient failure is retried twice (0.4 s, then 1.2 s). A second failure becomes a clean 503
    * instead of an unhandled 500: the RPC node occasionally answers "Account not found" for an account that exists.
    */
   private async rpcRead<T>(what: string, call: () => Promise<T>): Promise<T> {
     for (let attempt = 0; ; attempt++) {
       try { return await call(); } catch (e) {
         if (e instanceof HttpException) throw e;
-        if (attempt === 0) { await new Promise((r) => setTimeout(r, 400)); continue; }
+        if (attempt < 2) { await new Promise((r) => setTimeout(r, attempt === 0 ? 400 : 1200)); continue; } // the public node can lag for a few seconds
         this.log.warn(`Stellar RPC ${what} failed: ${(e as Error).message}`);
         throw new ServiceUnavailableException({ code: 'CHAIN_UNAVAILABLE', message: 'The Stellar network is temporarily unavailable. Try again shortly.' });
       }

@@ -16,7 +16,7 @@ describe('StellarService.rpcRead', () => {
     expect(call).toHaveBeenCalledTimes(1);
   });
 
-  it('retries once after a transient failure', async () => {
+  it('retries after a transient failure', async () => {
     const call = vi.fn().mockRejectedValueOnce(new Error('Account not found: G...')).mockResolvedValue('ok');
     await expect(service().rpcRead('x', call)).resolves.toBe('ok');
     expect(call).toHaveBeenCalledTimes(2);
@@ -27,7 +27,7 @@ describe('StellarService.rpcRead', () => {
     const err = (await service().rpcRead('x', call).catch((e: unknown) => e)) as ServiceUnavailableException;
     expect(err).toBeInstanceOf(ServiceUnavailableException);
     expect(err.getResponse()).toMatchObject({ code: 'CHAIN_UNAVAILABLE' });
-    expect(call).toHaveBeenCalledTimes(2);
+    expect(call).toHaveBeenCalledTimes(3);
   });
 
   it('passes HTTP errors through untouched and does not retry them', async () => {
