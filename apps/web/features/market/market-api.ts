@@ -82,6 +82,7 @@ export const marketApi = api.injectEndpoints({
         queryFulfilled.catch(undo.undo);
       },
     }),
+    deployOffering: b.mutation<{ started: boolean; running: boolean }, string>({ query: (id) => ({ url: `/admin/offerings/${id}/deploy`, method: 'POST' }) }),
     activateOffering: b.mutation<OfferingDto, { id: string; tokenContractId: string; offeringContractId: string }>({
       query: ({ id, ...body }) => ({ url: `/admin/offerings/${id}/activate`, method: 'POST', body }), invalidatesTags: ['Admin', 'Offerings'],
     }),
@@ -101,5 +102,5 @@ export const {
   useListOfferingsQuery, useGetOfferingQuery, useGetCompanyQuery, useMyEligibilityQuery, useRequestEligibilityMutation, useFaucetMutation, usePortfolioQuery,
   useSubscribeMutation, useSubmitSignedMutation, useGetTxQuery, useListTxsQuery,
   useIssuerCompaniesQuery, useIssuerOfferingsQuery, useCreateCompanyMutation, useSubmitCompanyMutation, useCreateOfferingMutation, useSubmitOfferingMutation,
-  useAdminCompaniesQuery, useAdminOfferingsQuery, useAdminEligibilityQuery, useReviewCompanyMutation, useReviewOfferingMutation, useActivateOfferingMutation, useReviewEligibilityMutation,
+  useAdminCompaniesQuery, useAdminOfferingsQuery, useAdminEligibilityQuery, useReviewCompanyMutation, useReviewOfferingMutation, useActivateOfferingMutation, useDeployOfferingMutation, useReviewEligibilityMutation,
 } = marketApi;

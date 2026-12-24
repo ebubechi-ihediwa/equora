@@ -8,10 +8,24 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EmptyState } from '@/components/shared/states';
 import { dusd, shares } from './format';
-import { useActivateOfferingMutation, useAdminCompaniesQuery, useAdminEligibilityQuery, useAdminOfferingsQuery, useReviewCompanyMutation, useReviewEligibilityMutation, useReviewOfferingMutation } from './market-api';
+import { useActivateOfferingMutation, useDeployOfferingMutation, useAdminCompaniesQuery, useAdminEligibilityQuery, useAdminOfferingsQuery, useReviewCompanyMutation, useReviewEligibilityMutation, useReviewOfferingMutation } from './market-api';
 
 const msg = (e: unknown) => (e as { message?: string })?.message ?? 'Something went wrong.';
 const CID = /^C[A-Z2-7]{55}$/;
+
+function DeployRow({ id }: { id: string }) {
+  const [deploy, { isLoading }] = useDeployOfferingMutation(); const [manual, setManual] = useState(false);
+  return (
+    <div className="space-y-2">
+      <p className="text-label text-fg-muted">Approved. Equora is deploying and verifying the Testnet contracts, then opens the offering automatically. This takes about a minute.</p>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="secondary" loading={isLoading} onClick={() => deploy(id).unwrap().then((r) => toast.success(r.started ? 'Deployment started' : 'Deployment already running')).catch((x) => toast.error((x as { data?: { message?: string } })?.data?.message ?? 'Could not start deployment'))}>Retry deployment</Button>
+        <Button size="sm" variant="ghost" onClick={() => setManual((m) => !m)}>{manual ? 'Hide manual entry' : 'Paste contract IDs instead'}</Button>
+      </div>
+      {manual && <ActivateRow id={id} />}
+    </div>
+  );
+}
 
 function ActivateRow({ id }: { id: string }) {
   const [token, setToken] = useState(''); const [off, setOff] = useState('');
@@ -27,7 +41,7 @@ function ActivateRow({ id }: { id: string }) {
 
 export function AdminPanel() {
   const { data: companies, refetch: refetchCompanies } = useAdminCompaniesQuery('PENDING_REVIEW');
-  const { data: allOfferings, refetch: refetchOfferings } = useAdminOfferingsQuery();
+  const { data: allOfferings, refetch: refetchOfferings } = useAdminOfferingsQuery(undefined, { pollingInterval: 4000, skipPollingIfUnfocused: true });
   const { data: elig, refetch: refetchElig } = useAdminEligibilityQuery();
   const [reviewCompany] = useReviewCompanyMutation(); const [reviewOffering] = useReviewOfferingMutation(); const [reviewElig] = useReviewEligibilityMutation();
   const pendingOff = allOfferings?.filter((o) => ['PENDING_REVIEW', 'APPROVED'].includes(o.status));
@@ -58,7 +72,7 @@ export function AdminPanel() {
             {o.status === 'PENDING_REVIEW' ? (
               <div className="flex gap-2"><Button size="sm" onClick={() => reviewOffering({ id: o.id, decision: 'APPROVE' }).unwrap().then(done('Offering approved')).catch(fail)}>Approve</Button>
                 <Button size="sm" variant="secondary" onClick={() => reviewOffering({ id: o.id, decision: 'REJECT', note: 'Rejected by admin' }).unwrap().then(done('Offering rejected')).catch(fail)}>Reject</Button></div>
-            ) : (<div><p className="text-label text-fg-muted">Approved. Deploy the Testnet contracts (contracts/deploy-offering.sh), then paste their IDs. They are checked against these terms on-chain before opening.</p><ActivateRow id={o.id} /></div>)}
+            ) : (<DeployRow id={o.id} />)}
           </Card>
         ))}
       </TabsContent>

@@ -173,6 +173,26 @@ export class StellarService {
     throw new ServiceUnavailableException({ code: 'CHAIN_TIMEOUT', message: 'The network did not confirm in time. Try again shortly.' });
   }
 
+  /** Platform-signed arbitrary operation (contract upload/create). Returns the transaction's return value. */
+  async platformSend(op: xdr.Operation): Promise<{ hash: string; returnValue: xdr.ScVal | undefined }> {
+    const kp = this.platformKeypair();
+    const account = await this.rpcRead('account lookup', () => this.server.getAccount(kp.publicKey()));
+    const tx = new TransactionBuilder(account, { fee: '2000000', networkPassphrase: this.passphrase }).addOperation(op).setTimeout(300).build();
+    const sim = await this.rpcRead('simulation', () => this.server.simulateTransaction(tx));
+    if (rpc.Api.isSimulationError(sim)) throw new UnprocessableEntityException({ code: 'SIMULATION_FAILED', message: `Platform operation was rejected: ${sim.error}` });
+    const prepared = rpc.assembleTransaction(tx, sim).build();
+    prepared.sign(kp);
+    const sent = await this.server.sendTransaction(prepared);
+    if (sent.status === 'ERROR') throw new UnprocessableEntityException({ code: 'SUBMIT_FAILED', message: 'The network rejected the platform transaction.' });
+    for (let i = 0; i < 40; i++) {
+      await new Promise((r) => setTimeout(r, 1500));
+      const r = await this.rpcRead('transaction lookup', () => this.server.getTransaction(sent.hash));
+      if (r.status === rpc.Api.GetTransactionStatus.SUCCESS) return { hash: sent.hash, returnValue: r.returnValue };
+      if (r.status === rpc.Api.GetTransactionStatus.FAILED) throw new UnprocessableEntityException({ code: 'CHAIN_TX_FAILED', message: 'Platform operation failed on-chain.' });
+    }
+    throw new ServiceUnavailableException({ code: 'CHAIN_TIMEOUT', message: 'The network did not confirm in time.' });
+  }
+
   // ───────────── Dual-authorised settlement (M3) ─────────────
   get exchangeId(): string | null { return this.config.get('EXCHANGE_CONTRACT_ID') ?? null; }
 

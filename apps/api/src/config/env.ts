@@ -41,6 +41,10 @@ export const envSchema = z.object({
   PAYMENT_ASSET_ID: z.string().optional(),
   /** Server-side platform signer; only for operations the platform itself must authorise (never user funds). */
   PLATFORM_SIGNER_SECRET: z.string().optional(),
+  /** Deploy token + offering contracts automatically when an admin approves an offering. Set to "false" to paste IDs by hand. */
+  AUTO_DEPLOY_OFFERINGS: z.enum(['true', 'false']).default('true'),
+  /** Directory holding the compiled equity_token.wasm / offering.wasm. Defaults to contracts/target/wasm32v1-none/release. */
+  CONTRACTS_WASM_DIR: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
