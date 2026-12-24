@@ -33,7 +33,7 @@ export default function OfferingPage() {
           <Card>
             <CardTitle>Subscription progress</CardTitle>
             <Progress value={funded} aria-label={`${funded}% subscribed`} />
-            <p className="num text-body-sm text-fg-tertiary">{shares(o.availableShares)} of {shares(o.totalShares)} {w.units} available · closes {date(o.endDate)}</p>
+            <p className="num text-body-sm text-fg-tertiary">{funded}% subscribed · {shares(o.availableShares)} of {shares(o.totalShares)} {w.units} available · closes {date(o.endDate)}</p>
           </Card>
           <Card>
             <CardTitle>About {o.company.name}</CardTitle>

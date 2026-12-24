@@ -12,7 +12,7 @@ import { useListOfferingsQuery, type OfferingDto } from './market-api';
 
 export function fundedPercent(o: Pick<OfferingDto, 'totalShares' | 'availableShares'>): number {
   const total = BigInt(o.totalShares);
-  return total === 0n ? 0 : Number(((total - BigInt(o.availableShares)) * 100n) / total); // integer math, display only
+  return total === 0n ? 0 : Number(((total - BigInt(o.availableShares)) * 10_000n) / total) / 100; // bigint math, 2 decimals, display only
 }
 
 export function OfferingCard({ o }: { o: OfferingDto }) {
