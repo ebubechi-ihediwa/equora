@@ -86,7 +86,7 @@ export function Lifecycle() {
       <ul ref={track} className="-mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto overscroll-x-contain px-4 pb-2 sm:mx-0 sm:px-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {STEPS.map((s, i) => (
           <motion.li key={s.n} className="w-[min(86vw,400px)] shrink-0 snap-start" initial={{ opacity: 0, x: 40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, margin: '-40px' }} transition={{ duration: 0.5, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }} whileHover={{ y: -4 }}>
-            <article className="group flex h-full flex-col overflow-hidden rounded-[16px] bg-surface-card ring-1 ring-inset ring-border">
+            <article className="group relative flex h-full flex-col overflow-hidden rounded-[16px] bg-surface-card ring-1 ring-inset ring-border">
               <div className="relative flex h-[250px] items-center justify-center bg-surface-deep" aria-hidden>
                 <span className="num absolute left-5 top-4 text-label font-medium text-brand">{s.n}</span>
                 <span className="absolute right-4 top-4 rounded-pill bg-surface-card px-2.5 py-1 text-micro text-fg-muted ring-1 ring-inset ring-border">{s.tag}</span>
