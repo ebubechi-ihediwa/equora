@@ -52,7 +52,15 @@ function Row({ o }: { o: OfferingDto }) {
       </div>
       {live && <div><Progress value={p} label={`${p}% subscribed`} /><p className="mt-1 text-label text-fg-muted">{p}% subscribed · {shares(sold)} of {shares(o.totalShares)} shares</p></div>}
       {o.tokenContractId && o.offeringContractId && <p className="num text-label text-fg-muted" title={`${o.tokenContractId}\n${o.offeringContractId}`}>Token {short(o.tokenContractId)} · Offering {short(o.offeringContractId)}</p>}
-      {o.status === 'APPROVED' && <p className="text-label text-fg-muted">Approved. Equora is deploying and verifying the Testnet contracts, then opens the offering automatically (about a minute).</p>}
+      {o.status === 'APPROVED' && (
+        <p className="flex items-start gap-2 text-label text-fg-muted" role="status">
+          <span className="relative mt-1 flex size-2.5 shrink-0" aria-hidden>
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand opacity-75 motion-reduce:animate-none" />
+            <span className="relative inline-flex size-2.5 rounded-full bg-brand" />
+          </span>
+          <span><span className="font-medium text-fg">Deploying contracts…</span> Equora is deploying and verifying the Testnet contracts, then opens the offering automatically (about a minute).</span>
+        </p>
+      )}
       {o.status === 'REJECTED' && o.reviewNote && <p className="text-label text-danger-fg">Rejected: {o.reviewNote}</p>}
       <div className="flex flex-wrap gap-2">
         {o.status === 'APPROVED' && <Button size="sm" variant="secondary" loading={deploying} onClick={() => deploy(o.id).unwrap().then((r) => toast.success(r.started ? 'Deployment started' : 'Deployment already running')).catch((x) => toast.error(errMsg(x)))}><RefreshCw aria-hidden /> Retry deployment</Button>}
