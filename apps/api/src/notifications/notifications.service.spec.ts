@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 const send = vi.fn();
-vi.mock('web-push', () => ({ default: { setVapidDetails: vi.fn(), sendNotification: (...a: unknown[]) => send(...a) } }));
+vi.mock('node:module', () => ({ createRequire: () => () => ({ setVapidDetails: vi.fn(), sendNotification: (...a: unknown[]) => send(...a) }) }));
 
 const { NotificationsService } = await import('./notifications.service.js');
 

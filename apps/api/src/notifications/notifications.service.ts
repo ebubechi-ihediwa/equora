@@ -1,7 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
-import webpush from 'web-push';
+import { createRequire } from 'node:module';
 import { AppConfig } from '../config/app-config.service.js';
 import { PrismaService } from '../database/prisma.service.js';
+
+// web-push is CommonJS with no ES default export, so it is loaded with require under native ESM.
+const webpush = createRequire(import.meta.url)('web-push') as typeof import('web-push');
 
 export interface NotifyInput {
   type: string;
