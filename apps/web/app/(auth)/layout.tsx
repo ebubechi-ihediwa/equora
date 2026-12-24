@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { X } from 'lucide-react';
 import Link from 'next/link';
 import { Wordmark } from '@/components/shared/logo';
@@ -25,6 +26,8 @@ function BrandPanel() {
     </aside>
   );
 }
+
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
