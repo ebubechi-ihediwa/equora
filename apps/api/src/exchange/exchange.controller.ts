@@ -21,15 +21,19 @@ export class MarketsController {
     const offs = await this.prisma.equityOffering.findMany({ where: { tokenContractId: { not: null }, status: { in: [...TRADABLE] } }, include: { company: true }, orderBy: { name: 'asc' } });
     const since = new Date(Date.now() - 24 * 3_600_000);
     return Promise.all(offs.map(async (o) => {
-      const [last, vol, bid, ask] = await Promise.all([
+      const [last, vol, live] = await Promise.all([
         this.prisma.trade.findFirst({ where: { offeringId: o.id, status: 'SETTLED' }, orderBy: { updatedAt: 'desc' } }),
         this.prisma.trade.findMany({ where: { offeringId: o.id, status: 'SETTLED', updatedAt: { gte: since } }, select: { quantity: true, totalAmount: true } }),
-        this.prisma.order.findFirst({ where: { offeringId: o.id, side: 'BUY', status: { in: ['OPEN', 'PARTIALLY_FILLED'] } }, orderBy: { limitPrice: 'desc' } }),
-        this.prisma.order.findFirst({ where: { offeringId: o.id, side: 'SELL', status: { in: ['OPEN', 'PARTIALLY_FILLED'] } }, orderBy: { limitPrice: 'asc' } }),
+        this.prisma.order.findMany({ where: { offeringId: o.id, status: { in: ['OPEN', 'PARTIALLY_FILLED'] }, remainingQuantity: { gt: 0n } }, select: { side: true, limitPrice: true, remainingQuantity: true, createdAt: true } }),
       ]);
+      const buys = live.filter((x) => x.side === 'BUY'); const sells = live.filter((x) => x.side === 'SELL');
+      const bestBid = buys.reduce<bigint | null>((m, x) => (m === null || x.limitPrice > m ? x.limitPrice : m), null);
+      const bestAsk = sells.reduce<bigint | null>((m, x) => (m === null || x.limitPrice < m ? x.limitPrice : m), null);
+      const sizeAt = (rows: typeof live, price: bigint | null) => (price === null ? null : rows.filter((x) => x.limitPrice === price).reduce((a, x) => a + x.remainingQuantity, 0n));
+      const lastOrderAt = live.reduce<Date | null>((m, x) => (m === null || x.createdAt > m ? x.createdAt : m), null);
       return {
         offeringId: o.id, ticker: o.ticker, name: o.name, company: { name: o.company.name, slug: o.company.slug, sector: o.company.sector, assetClass: o.company.assetClass, logoUrl: o.company.logoUrl },
-        offeringPrice: o.pricePerShare, lastTradePrice: last?.executionPrice ?? null, bestBid: bid?.limitPrice ?? null, bestAsk: ask?.limitPrice ?? null,
+        offeringPrice: o.pricePerShare, lastTradePrice: last?.executionPrice ?? null, bestBid, bestAsk, bestBidQty: sizeAt(buys, bestBid), bestAskQty: sizeAt(sells, bestAsk), openBuyOrders: buys.length, openSellOrders: sells.length, lastOrderAt: lastOrderAt?.toISOString() ?? null,
         volume24hShares: vol.reduce((a, t) => a + t.quantity, 0n), volume24hValue: vol.reduce((a, t) => a + t.totalAmount, 0n), trades24h: vol.length,
         indicativePriceSource: last ? 'LAST_SETTLED_TRADE' : 'OFFERING_PRICE',
       };

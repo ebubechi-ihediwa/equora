@@ -3,6 +3,7 @@ import { api } from '@/store/api';
 export interface MarketDto {
   offeringId: string; ticker: string; name: string; company: { name: string; slug: string; sector: string; assetClass?: string; logoUrl: string | null };
   offeringPrice: string; lastTradePrice: string | null; bestBid: string | null; bestAsk: string | null;
+  bestBidQty: string | null; bestAskQty: string | null; openBuyOrders: number; openSellOrders: number; lastOrderAt: string | null;
   volume24hShares: string; volume24hValue: string; trades24h: number; indicativePriceSource: 'LAST_SETTLED_TRADE' | 'OFFERING_PRICE';
 }
 export interface BookLevel { price: string; quantity: string; orders: number }

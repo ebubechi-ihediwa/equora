@@ -6,6 +6,7 @@ import { StatusPill } from '@/components/shared/listing';
 import { AssetCard, AssetRow, Carousel, LogoTile, Panel } from '@/components/shared/asset';
 import { EmptyState, ErrorState, LoadingState } from '@/components/shared/states';
 import { formatDisplay, PAYMENT_DECIMALS } from '@equora/shared';
+import { MarketsTable } from './markets-table';
 import { useMarketsQuery, type MarketDto } from './trading-api';
 
 const plain = (v: string) => formatDisplay(BigInt(v), PAYMENT_DECIMALS, 2);
@@ -32,7 +33,7 @@ function MarketsHeader({ markets }: { markets: MarketDto[] | undefined }) {
 }
 
 export function MarketList() {
-  const { data, isLoading, error, refetch } = useMarketsQuery(undefined, { pollingInterval: 15000, skipPollingIfUnfocused: true });
+  const { data, isLoading, error, refetch } = useMarketsQuery(undefined, { pollingInterval: 5000, skipPollingIfUnfocused: true });
   return (
     <div className="flex flex-col gap-4">
       <MarketsHeader markets={data} />
@@ -48,17 +49,7 @@ export function MarketList() {
                   actions={<><Button asChild size="sm" className="w-full"><Link href={`/markets/${m.offeringId}`}>Trade</Link></Button><Button asChild size="sm" variant="secondary" className="w-full"><Link href={`/companies/${m.company.slug}`}>Learn more</Link></Button></>} />
               ))}
             </Carousel>
-            <Panel title="All markets" action={<span className="text-label text-fg-muted">Limit orders, settled on-chain</span>}>
-              <ul className="divide-y divide-border">
-                {data.map((m) => (
-                  <li key={m.offeringId}><Link href={`/markets/${m.offeringId}`} className="-mx-2 block rounded-card px-2 transition-colors hover:bg-surface-raised/50">
-                    <AssetRow logo={<LogoTile size="sm" name={m.company.name} src={m.company.logoUrl} />} name={m.company.name} sub={`${m.ticker} · ${m.company.sector}`} value={`${price(m)} DUSD`}
-                      valueSub={<>Bid {m.bestBid ? plain(m.bestBid) : '—'} · Ask {m.bestAsk ? plain(m.bestAsk) : '—'}</>}
-                      trailing={<span className="hidden sm:block">{m.indicativePriceSource === 'LAST_SETTLED_TRADE' ? <StatusPill tone="success">Last trade</StatusPill> : <StatusPill>Offering price</StatusPill>}</span>} />
-                  </Link></li>
-                ))}
-              </ul>
-            </Panel>
+            <MarketsTable markets={data} />
           </>
         )}
     </div>
