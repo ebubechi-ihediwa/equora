@@ -17,14 +17,15 @@ export const notificationsApi = api.injectEndpoints({
           const n = d.items.find((x) => x.id === id);
           if (n && !n.isRead) { n.isRead = true; d.unread = Math.max(0, d.unread - 1); }
         }));
-        queryFulfilled.catch(undo.undo);
+        // Re-sync once the server has written, so a refresh that was already in flight cannot bring back stale unread rows.
+        queryFulfilled.then(() => dispatch(notificationsApi.util.invalidateTags(['Notifications']))).catch(undo.undo);
       },
     }),
     markAllNotificationsRead: b.mutation<void, void>({
       query: () => ({ url: '/notifications/read-all', method: 'POST' }),
       async onQueryStarted(_a, { dispatch, queryFulfilled }) {
         const undo = dispatch(notificationsApi.util.updateQueryData('notifications', undefined, (d) => { d.items.forEach((n) => { n.isRead = true; }); d.unread = 0; }));
-        queryFulfilled.catch(undo.undo);
+        queryFulfilled.then(() => dispatch(notificationsApi.util.invalidateTags(['Notifications']))).catch(undo.undo);
       },
     }),
     pushConfig: b.query<{ publicKey: string | null }, void>({ query: () => '/notifications/push/config' }),
