@@ -1,14 +1,28 @@
-# Equora — The Web3 Equity Exchange
+# Equora: The Web3 Equity Exchange
 
-> **Demo only.** Equora is a hackathon MVP on **Stellar Testnet**. Companies are fictional. Equity tokens are demonstration assets with no monetary value and do **not** represent legally recognised ownership in any real company or security. The demo payment asset **DUSD is not USDC** and has no value.
+> **Demo only.** Equora is a hackathon MVP on **Stellar Testnet**. Companies are fictional. Equity tokens are demonstration assets with no monetary value. They do **not** represent legal ownership in any real company or security. The demo payment asset **DUSD is not USDC** and has no value.
 
-Own a piece of what comes next. Companies issue tokenised equity in a **primary market** (fixed-price offerings); shareholders trade it in a **secondary market** (limit-order book) with **atomic, dual-authorised settlement on Soroban**.
+Own a piece of what comes next. Companies issue tokenised equity in a **primary market** (fixed-price offerings). Shareholders trade it in a **secondary market** (limit-order book) with **atomic, dual-authorised settlement on Soroban**.
 
 | Milestone | State |
 |---|---|
-| M1 Foundation · M2 Discovery & issuance · M3 Secondary market & settlement | ✅ implemented and verified ([M1](docs/M1-REPORT.md), [M2](docs/M2-REPORT.md), [M3](docs/M3-REPORT.md)) |
-| M4 Integration, hardening, documentation | ✅ see [docs/M4-REPORT.md](docs/M4-REPORT.md) |
-| M4 hosted deployment (Vercel + Railway) | ✅ **live** since 24 Dec 2026 — see [Live demo](#live-demo) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+| M1 Foundation, M2 Discovery and issuance, M3 Secondary market and settlement | Done and verified ([M1](docs/M1-REPORT.md), [M2](docs/M2-REPORT.md), [M3](docs/M3-REPORT.md)) |
+| M4 Integration, hardening, documentation | Done ([M4 report](docs/M4-REPORT.md)) |
+| M4 hosted deployment (Vercel and Railway) | Live since 24 Dec 2026 ([Live demo](#live-demo), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) |
+
+## Contents
+
+1. [Live demo](#live-demo)
+2. [The problem](#the-problem)
+3. [Who it is for](#who-it-is-for)
+4. [Why Equora](#why-equora)
+5. [How it works](#how-it-works)
+6. [How to run](#how-to-run)
+7. [Walkthrough](#walkthrough)
+8. [Reference](#reference)
+9. [Business model](#business-model-proposed)
+10. [Roadmap](#roadmap)
+11. [Known limitations](#known-limitations)
 
 ## Live demo
 
@@ -16,140 +30,330 @@ Own a piece of what comes next. Companies issue tokenised equity in a **primary 
 |---|---|
 | **Web app** | https://equora-puce-six.vercel.app |
 | **API** | https://api-production-6788e416.up.railway.app/api/v1 (health: `/health/ready`) |
-| **Network** | Stellar **Testnet**: every contract is listed under [Contracts on Stellar Testnet](#contracts-on-stellar-testnet) |
+| **Network** | Stellar **Testnet**. Every contract is listed under [Contracts on Stellar Testnet](#contracts-on-stellar-testnet) |
 
-Anyone can register as an investor and try it with a Stellar wallet (the demo faucet hands out demo dollars). The admin and issuer demo logins are given in the submission notes rather than published here. The click-by-click walkthrough is [docs/DEMO.md](docs/DEMO.md).
+Anyone can register as an investor and try it with a Stellar wallet. The demo faucet hands out demo dollars. The admin and issuer logins for the live site are in the submission notes, not published here.
 
 ## The problem
 
-Equity in young companies is illiquid and opaque. A startup raises from a handful of investors through paperwork-heavy rounds, small investors are shut out, and a shareholder who wants to sell usually cannot. Platforms that "tokenise" equity mostly keep custody of the assets and the ownership records in their own database, so the buyer still has to trust the platform.
+Equity in young companies is illiquid and opaque. A startup raises from a handful of investors through paperwork-heavy rounds. Small investors are shut out. A shareholder who wants to sell usually cannot. Platforms that "tokenise" equity mostly keep custody of the assets and the ownership records in their own database, so the buyer still has to trust the platform.
 
 ## Who it is for
 
-- **Investors** subscribe to an offering, then buy and sell shares from their own wallet.
-- **Issuers** list a company and run an offering with guided wizards, then watch subscriptions and the cap table fill in.
-- **Reviewers (admins)** approve companies, offerings and investor eligibility, with an audit trail of every decision.
+| Role | What they do in Equora |
+|---|---|
+| **Investor** | Subscribes to an offering, then buys and sells shares from their own wallet |
+| **Issuer** | Lists a company and runs an offering with guided wizards, then watches subscriptions and the cap table fill in |
+| **Reviewer (admin)** | Approves companies, offerings and investor eligibility, with an audit trail of every decision |
 
 ## Why Equora
 
-- **Nobody has to trust the platform.** The wallet signs every transaction and Equora never holds a key. Eligibility is enforced inside the token contract, and a trade settles in one atomic call that both parties sign.
-- **The chain is the source of truth.** Balances and trade status come from the ledger, not from our database.
-- **The whole workflow exists, not only the token.** Issuer wizards, an admin review centre, automatic contract deployment on approval, oracle-anchored price bands and a chain event indexer sit around the contracts.
+| Claim | How it is delivered |
+|---|---|
+| Nobody has to trust the platform | The wallet signs every transaction and Equora never holds a key. Eligibility is enforced inside the token contract. A trade settles in one atomic call that both parties sign |
+| The chain is the source of truth | Balances and trade status come from the ledger. The database is a projection |
+| The whole workflow exists, not only the token | Issuer wizards, an admin review centre, automatic contract deployment on approval, oracle-anchored price bands and a chain event indexer surround the contracts |
 
-## Demo-only asset model
+### Demo-only asset model
 
-- **Equity tokens** (e.g. `ASTRA`) are SEP-41 Soroban tokens with an on-chain *eligibility allowlist*: only wallets an Equora admin has approved can hold them. They are labelled as demonstration tokens everywhere in the UI.
-- **DUSD** ("Demo Dollar") is a second token contract with no restrictions, mintable by the platform through a rate-limited demo faucet (once per hour). It stands in for a stablecoin so the exchange can be shown end to end. It is not USDC, not redeemable, and has no value.
-- Nothing in Equora implies legal title, dividends, voting rights, or a regulated offering.
+| Asset | What it is |
+|---|---|
+| **Equity tokens** (for example `ASTRA`) | SEP-41 Soroban tokens with an on-chain eligibility allowlist. Only wallets an admin has approved can hold them. Labelled as demonstration tokens everywhere in the UI |
+| **DUSD** (Demo Dollar) | An unrestricted token contract minted by a rate-limited faucet (once per hour). It stands in for a stablecoin so the exchange works end to end. Not USDC, not redeemable, no value |
 
-## Architecture
+Nothing in Equora implies legal title, dividends, voting rights or a regulated offering.
 
+## How it works
+
+### Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    W[Next.js app<br/>apps/web]
+    K[Stellar Wallets Kit<br/>the wallet signs]
+  end
+  subgraph Server
+    A[NestJS API<br/>apps/api]
+    Q[Job worker<br/>apps/worker]
+    D[(PostgreSQL<br/>Prisma)]
+  end
+  subgraph Stellar Testnet
+    R[Soroban RPC]
+    C1[equity-token]
+    C2[offering]
+    C3[exchange]
+  end
+  W -- REST --> A
+  W --- K
+  K -- signed transactions --> R
+  A --> D
+  Q --> D
+  A -- reads and platform-paid fees --> R
+  R --> C1
+  R --> C2
+  R --> C3
 ```
-Next.js (apps/web) ──REST──▶ NestJS modular monolith (apps/api) ──▶ PostgreSQL (Prisma)
-      │                              │                                   ▲
-      └─ Stellar Wallets Kit         └─ Stellar RPC ─▶ Soroban           └── apps/worker (Postgres job queue)
-         (the wallet signs)                 equity-token · offering · exchange contracts
+
+### Settlement lifecycle
+
+A match is not a trade. Only settled trades reach the public tape or set the last price.
+
+```mermaid
+stateDiagram-v2
+  [*] --> OPEN: order placed
+  OPEN --> MATCHED: price-time priority
+  MATCHED --> SETTLEMENT_PENDING: a party starts settlement
+  SETTLEMENT_PENDING --> SETTLED: both parties sign and the ledger confirms
+  SETTLEMENT_PENDING --> FAILED: expiry or on-chain failure
+  FAILED --> OPEN: quantity released to the book
+  SETTLED --> [*]
 ```
 
-Principles (each is tested):
+### Offering lifecycle
 
-- **The wallet signs.** Equora never sees a private key. Subscriptions are wallet-signed transactions. Trades are settled by **both parties signing their own Soroban authorisation entry** over the exact trade; the platform key only pays fees and cannot change the call.
-- **The chain is authoritative.** PostgreSQL is a projection. A transaction is `CONFIRMED` only when the ledger reports success. Balances shown come from the chain.
-- **A match is not a trade.** `MATCHED → SETTLEMENT_PENDING → SETTLED` (or `FAILED`, which releases the quantity). Only settled trades appear on the public tape or set the last price.
-- **Exact money.** Integer base units (`bigint`; shares 0 decimals, DUSD 7 decimals) end to end; the API serialises them as strings; ESLint bans `parseFloat`.
-- **Concurrency-safe matching.** Price-time priority, executed at the resting order's price, partial fills, no self-trades, Postgres advisory locks per market and per wallet, reservations derived from chain balance minus open orders and unsettled trades.
-
-## Stack
-
-Next.js 16 (App Router) · TypeScript · Tailwind 4 · shadcn/ui · Redux Toolkit + RTK Query · NestJS 12 · Prisma 7 · PostgreSQL 17 · `@creit.tech/stellar-wallets-kit` · `@stellar/stellar-sdk` 17 · Rust + Soroban SDK 30 · pnpm workspaces + Turborepo · Vitest · Playwright (smoke). Deviations from the specs are recorded in [docs/DECISIONS.md](docs/DECISIONS.md) (D-1 … D-36).
-
-## Repository layout
-
+```mermaid
+sequenceDiagram
+  actor I as Issuer
+  actor A as Admin
+  participant P as Equora API
+  participant S as Stellar Testnet
+  actor V as Investor
+  I->>P: Submit company and offering
+  A->>P: Review and approve
+  P->>S: Deploy token and offering contracts, set minter and allowlist
+  P->>P: Verify on-chain terms, mark OPEN
+  V->>S: Sign subscription (wallet)
+  S-->>P: Confirmed, shares minted to investor
 ```
-apps/web         Next.js frontend                 apps/api     NestJS API, Prisma schema, migrations, seed
-apps/worker      Postgres-backed job worker       packages/shared  money maths, enums, network config
-contracts/       Soroban contracts + deployments  deploy/       Dockerfiles for Railway
-docs/            specs, decisions, milestone reports, deployment & demo guides
-scripts/         dev-db.ps1 (project-local PostgreSQL on Windows)
-```
+
+### Design principles
+
+Each principle is covered by tests.
+
+| Principle | Detail |
+|---|---|
+| **The wallet signs** | Equora never sees a private key. Trades settle when **both parties sign their own Soroban authorisation entry** over the exact trade. The platform key pays fees only and cannot change the call |
+| **The chain is authoritative** | A transaction is `CONFIRMED` only when the ledger reports success. Balances shown come from the chain |
+| **Exact money** | Integer base units (`bigint`, shares 0 decimals, DUSD 7 decimals) end to end. The API serialises them as strings. ESLint bans `parseFloat` |
+| **Safe matching** | Price-time priority, execution at the resting order's price, partial fills, no self-trades. Postgres advisory locks per market and per wallet. Reservations come from chain balance minus open orders and unsettled trades |
+
+### Stack
+
+| Layer | Technology |
+|---|---|
+| Web | Next.js 16 (App Router), TypeScript, Tailwind 4, shadcn/ui, Redux Toolkit with RTK Query |
+| API | NestJS 12, Prisma 7, PostgreSQL 17 |
+| Chain | Rust with Soroban SDK 30, `@stellar/stellar-sdk` 17, `@creit.tech/stellar-wallets-kit` |
+| Tooling | pnpm workspaces, Turborepo, Vitest, Playwright (smoke) |
+
+Deviations from the original specs are recorded in [docs/DECISIONS.md](docs/DECISIONS.md) (D-1 to D-36).
+
+### Repository layout
+
+| Path | Contents |
+|---|---|
+| `apps/web` | Next.js frontend |
+| `apps/api` | NestJS API, Prisma schema, migrations, seed |
+| `apps/worker` | Postgres-backed job worker |
+| `packages/shared` | Money maths, enums, network config |
+| `contracts/` | Soroban contracts and deployment records |
+| `deploy/` | Dockerfiles for Railway |
+| `docs/` | Specs, decisions, milestone reports, deployment and demo guides |
+| `scripts/` | `setup.mjs` (one-command setup), `dev-db.ps1` (Windows database), `hackathon-score/` |
 
 ## How to run
 
-**Quickest:** open the [live demo](#live-demo). Nothing to install, and it has the platform key that the on-chain features need.
+There are two ways to see Equora. Pick one.
 
-**On your machine.** You need Node ≥ 22, pnpm 10, a PostgreSQL 17 database and internet access (the app talks to Stellar Testnet). Browsing works without a wallet; to subscribe or trade, connect a Stellar wallet such as Freighter, xBull or LOBSTR on Testnet.
+| | **A. Live demo** | **B. Run it locally** |
+|---|---|---|
+| Install | Nothing | Node 22, pnpm 10, Docker or PostgreSQL |
+| Time | 0 minutes | About 5 minutes |
+| Wallet-signed steps and faucet | Work | Need our platform key, which is not in the repo |
+| Browsing, wizards, admin review, order books | Work | Work |
+| Best for | Judging the full on-chain journey | Reading and running the code |
+
+### Option A: use the live demo
+
+Open https://equora-puce-six.vercel.app and follow the [walkthrough](#walkthrough). For on-chain steps install a Stellar wallet (Freighter, xBull or LOBSTR) and switch it to **Testnet**.
+
+### Option B: run it locally with one command
+
+**Before you start**
+
+| You need | Check with | Get it |
+|---|---|---|
+| Node 22 or newer | `node -v` | https://nodejs.org |
+| pnpm 10 | run `pnpm` with the version flag | `corepack enable` |
+| Docker Desktop, or any PostgreSQL 15+ | `docker info` | https://www.docker.com/products/docker-desktop |
+| Internet access | | The app reads Stellar Testnet |
+
+**The command**
+
+```bash
+git clone https://github.com/ebubechi-ihediwa/equora.git
+cd equora
+pnpm quickstart
+```
+
+`pnpm quickstart` is a guided wizard. It asks nothing and gathers no keys.
+
+```mermaid
+flowchart TD
+  S([pnpm quickstart]) --> C1{Node 22 and pnpm found?}
+  C1 -- no --> X1[Stops with install instructions]
+  C1 -- yes --> I[Install dependencies and build the shared package]
+  I --> D{Database found?}
+  D -- "--database-url given" --> U[Use it]
+  D -- "already on port 54329" --> U
+  D -- "Docker running" --> DK[Start PostgreSQL 17 in Docker]
+  D -- none --> X2[Stops with two ways to fix it]
+  U --> E[Generate secrets and write env files]
+  DK --> E
+  E --> M[Create tables and seed demo data]
+  M --> L[Print and save demo logins]
+  L --> G([Start web and API])
+```
+
+| Step | What the wizard does | Where the result goes |
+|---|---|---|
+| 1 | Checks Node and pnpm | Stops with a clear message if missing |
+| 2 | Runs `pnpm install --frozen-lockfile`, builds `packages/shared` | `node_modules`, `packages/shared/dist` |
+| 3 | Finds or starts PostgreSQL 17 | Docker container `equora-db` on port 54329 |
+| 4 | Generates `AUTH_SECRET` and a demo password. Fills in the public contract IDs | `apps/api/.env`, `apps/web/.env.local` |
+| 5 | Generates the Prisma client, applies migrations, seeds four demo accounts and four fictional offerings | The database |
+| 6 | Prints the logins and starts everything | `logins.env` (git-ignored), then `pnpm dev` |
+
+When it finishes:
+
+| What | Where |
+|---|---|
+| Web app | http://localhost:3000 |
+| API and Swagger docs | http://localhost:4010/api/docs |
+| Demo logins | Printed in the terminal and saved to `logins.env` |
+
+**Wizard options**
+
+| Flag | Effect |
+|---|---|
+| `--database-url <url>` | Use your own PostgreSQL instead of Docker |
+| `--force` | Replace existing env files (a `.bak` copy is kept) |
+| `--no-start` | Set up but do not start the servers |
+
+Later sessions need only `docker start equora-db` and `pnpm dev`.
+
+**What a local run cannot do.** Faucet minting, the allowlist sync and automatic contract deployment sign with `PLATFORM_SIGNER_SECRET`. That is the admin key of our deployed contracts. It is deliberately not in the repository, because anyone holding it could mint demo dollars and administer the live contracts. To see those flows, use the live demo, or deploy your own contracts with your own funded Testnet account ([contracts/README.md](contracts/README.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
+
+<details>
+<summary><b>Manual setup</b> (what the wizard automates)</summary>
 
 ```bash
 pnpm install
-# 1. A database on :54329 with two databases, `equora` and `equora_test`. Use either:
-pwsh scripts/dev-db.ps1 init                   #    Windows: project-local PostgreSQL 17
-docker run -d --name equora-db -p 54329:5432 -e POSTGRES_USER=equora -e POSTGRES_PASSWORD=equora_dev_pw -e POSTGRES_DB=equora postgres:17 \
-  && docker exec equora-db createdb -U equora equora_test      #    macOS / Linux / Windows with Docker
-# 2. Configuration. Fill in AUTH_SECRET and SEED_DEMO_PASSWORD, plus the contract IDs from the table below
+pnpm --filter @equora/shared build
+# Database on :54329 (Windows script, or Docker on any system)
+powershell -File scripts/dev-db.ps1 init
+docker run -d --name equora-db -p 54329:5432 -e POSTGRES_USER=equora -e POSTGRES_PASSWORD=equora_dev_pw -e POSTGRES_DB=equora postgres:17
+# Configuration: set AUTH_SECRET, SEED_DEMO_PASSWORD, PAYMENT_ASSET_ID, EXCHANGE_CONTRACT_ID
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
-# 3. Schema and demo data
-pnpm --filter @equora/api prisma:migrate       # apply migrations
-pnpm --filter @equora/api prisma:seed          # demo accounts + fictional companies and offerings
-# 4. Start everything
-pnpm dev                                       # web http://localhost:3000 · api http://localhost:4010 (Swagger /api/docs)
+pnpm --filter @equora/api prisma:generate
+pnpm --filter @equora/api prisma:deploy
+pnpm --filter @equora/api prisma:seed
+pnpm dev
 ```
 
-**The one command that starts the demo is `pnpm dev`** (after the steps above). Later sessions: `pnpm db:up` (Windows script) or `docker start equora-db`, then `pnpm dev`.
+</details>
 
-**Environment variables:** the full list, with what each does, is in [Environment variables](#environment-variables). Only public values go in `apps/web/.env.local`. No secret is committed to the repository.
+### Troubleshooting
 
-**What needs the platform key.** Faucet minting, the eligibility allowlist sync and automatic contract deployment sign with `PLATFORM_SIGNER_SECRET`, the admin key of the deployed contracts. That key is not in the repo, so a local copy cannot run those flows against our contracts. To see the full on-chain journey, use the live demo, or deploy your own contracts from `contracts/` with your own funded Testnet account (see [contracts/README.md](contracts/README.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
+| Symptom | Cause | Fix |
+|---|---|---|
+| "No database found" | Docker is not running and nothing listens on 54329 | Start Docker Desktop or pass `--database-url` |
+| Port 3000 or 4010 busy | Another process uses it | Stop it, or change `PORT` in `apps/api/.env` |
+| API refuses to start | Invalid env | Read the message. `src/config/env.ts` names the bad variable |
+| Login says incorrect password | Seeded with an older password | Run `pnpm quickstart --force` and use the new `logins.env` |
+| Wallet will not sign | Wallet is on the wrong network | Switch the wallet to **Testnet** |
 
-## Environment variables
+## Walkthrough
 
-**API** (`apps/api/.env`; validated at boot by `src/config/env.ts` — the process refuses to start on invalid config)
+A tour of the whole product. Local logins come from `logins.env`. On the live site use the logins from the submission notes, or register as an investor.
+
+| # | Who | Do this | You should see |
+|---|---|---|---|
+| 1 | Anyone | Open **Companies** | Four fictional companies with their offerings |
+| 2 | Admin | Sign in, open **Admin**, review pending items | The review centre with an audit trail |
+| 3 | Issuer | Sign in as the Astra Robotics issuer, open **Issuer** | The offering wizard and the cap table |
+| 4 | Investor A | Connect wallet 1, claim demo dollars from the faucet | A DUSD balance (live demo) |
+| 5 | Investor A | Subscribe to ASTRA shares and sign | Shares minted to the wallet |
+| 6 | Investor A | Place a sell order | The order appears in the book |
+| 7 | Investor B | Connect wallet 2, claim dollars, place a matching buy | A match, status `MATCHED` |
+| 8 | Either | **My activity**, then **Start settlement and sign** | Both parties sign |
+| 9 | Both | Watch the trade | `SETTLED` on the tape, balances updated |
+
+The full script with screenshots-level detail is [docs/DEMO.md](docs/DEMO.md). Steps 4 to 9 need the live demo or your own contracts.
+
+## Reference
+
+### Environment variables
+
+**API** (`apps/api/.env`). The process refuses to start on invalid config (`src/config/env.ts`).
 
 | Variable | Required | Notes |
 |---|---|---|
-| `DATABASE_URL` | ✅ | PostgreSQL URL |
-| `AUTH_SECRET` | ✅ | ≥ 32 chars: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
-| `PAYMENT_ASSET_ID` | ✅ for trading | DUSD contract ID (below) |
-| `EXCHANGE_CONTRACT_ID` | ✅ for trading | exchange contract ID (below) |
-| `PLATFORM_SIGNER_SECRET` | ✅ for chain features | **Secret.** Platform account that pays fees, mints demo DUSD, syncs the allowlist. Cannot move user assets. Never commit; set only in the host's secret store |
-| `PORT`, `NODE_ENV`, `LOG_LEVEL` | | `production` enforces `COOKIE_SECURE=true` and rejects placeholder secrets |
-| `CORS_ORIGINS` | | comma-separated allowed browser origins (the Vercel URL in production) |
-| `COOKIE_SECURE` / `COOKIE_SAMESITE` | | cross-site production: `true` / `none` |
-| `ACCESS_TOKEN_TTL_SECONDS` / `REFRESH_TOKEN_TTL_DAYS` | | 900 / 14 |
-| `RATE_LIMIT_ENABLED` | | default true (120/min; 10/min on auth and wallet verify) |
-| `SWAGGER_ENABLED` | | set `false` in production |
-| `STELLAR_RPC_URL`, `HORIZON_URL` | | SDF Testnet defaults; only Testnet is accepted |
-| `SEED_DEMO_PASSWORD` | seed only | ≥ 10 chars; never use in production |
+| `DATABASE_URL` | Yes | PostgreSQL URL |
+| `AUTH_SECRET` | Yes | At least 32 chars. `pnpm quickstart` generates it |
+| `PAYMENT_ASSET_ID` | For trading | DUSD contract ID (below) |
+| `EXCHANGE_CONTRACT_ID` | For trading | Exchange contract ID (below) |
+| `PLATFORM_SIGNER_SECRET` | For chain features | **Secret.** Platform account that pays fees, mints demo DUSD and syncs the allowlist. Cannot move user assets. Never commit. Set only in the host's secret store |
+| `PORT`, `NODE_ENV`, `LOG_LEVEL` | No | `production` enforces `COOKIE_SECURE=true` and rejects placeholder secrets |
+| `CORS_ORIGINS` | No | Comma-separated browser origins (the Vercel URL in production) |
+| `COOKIE_SECURE`, `COOKIE_SAMESITE` | No | Cross-site production: `true`, `none` |
+| `ACCESS_TOKEN_TTL_SECONDS`, `REFRESH_TOKEN_TTL_DAYS` | No | 900 and 14 |
+| `RATE_LIMIT_ENABLED` | No | Default true (120 per minute, 10 per minute on auth and wallet verify) |
+| `SWAGGER_ENABLED` | No | Set `false` in production |
+| `AUTO_DEPLOY_OFFERINGS` | No | Deploy contracts on approval. Needs the platform key and compiled wasm |
+| `STELLAR_RPC_URL`, `HORIZON_URL` | No | SDF Testnet defaults. Only Testnet is accepted |
+| `SEED_DEMO_PASSWORD` | Seed only | At least 10 chars. Never use in production |
 
-**Web** (public values only): `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_STELLAR_NETWORK`, `NEXT_PUBLIC_STELLAR_NETWORK_PASSPHRASE`, `NEXT_PUBLIC_SUPPORTED_WALLETS`.
+**Web** (public values only): `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_STELLAR_NETWORK`, `NEXT_PUBLIC_STELLAR_NETWORK_PASSPHRASE`, `NEXT_PUBLIC_SUPPORTED_WALLETS`, `NEXT_PUBLIC_SITE_URL`.
 **Worker**: `DATABASE_URL`, `WORKER_POLL_MS`, `LOG_LEVEL`.
 
-## Commands
+### Commands
 
-| | |
+| Command | Purpose |
 |---|---|
-| `pnpm dev` · `pnpm build` | run / build everything |
-| `pnpm lint` · `pnpm typecheck` · `pnpm test` | quality gates (API tests need the local database; chain tests need `.env` contract IDs + signer and internet) |
-| `pnpm dev:web` · `pnpm dev:api` | one app |
-| `pnpm score` | estimate Equora's score against the Stellar Hacks: Full Orbit judging criteria (`--tests` for the full run) |
-| `pnpm --filter @equora/api prisma:migrate` / `prisma:deploy` / `prisma:seed` | dev migration / apply existing migrations / seed |
-| `pnpm --filter @equora/worker dev` | worker |
-| `cd contracts && cargo test` | contract tests (equity-token 6, offering 6, exchange 5) |
-| `cd contracts && stellar contract build` | build WASM; `deploy-offering.sh <TICKER>` deploys a token + offering (needs key alias `equora-deployer`) |
+| `pnpm quickstart` | One-command local setup, then start |
+| `pnpm dev` | Run everything |
+| `pnpm build` | Build everything |
+| `pnpm lint`, `pnpm typecheck`, `pnpm test` | Quality gates. API tests need the local database. Chain tests need contract IDs, the signer and internet |
+| `pnpm dev:web`, `pnpm dev:api` | One app |
+| `pnpm score` | Estimate Equora's score against the Stellar Hacks: Full Orbit criteria (`--tests` for the full run) |
+| `pnpm --filter @equora/api prisma:migrate` | Create a development migration |
+| `pnpm --filter @equora/api prisma:deploy` | Apply existing migrations |
+| `pnpm --filter @equora/api prisma:seed` | Seed demo data |
+| `pnpm --filter @equora/worker dev` | Run the worker |
+| `cd contracts && cargo test` | Contract tests (equity-token 6, offering 6, exchange 5) |
+| `cd contracts && stellar contract build` | Build wasm. `deploy-offering.sh <TICKER>` deploys a token and offering (needs key alias `equora-deployer`) |
 
-## Contracts on Stellar Testnet
+### Contracts on Stellar Testnet
 
-Source of truth: [`contracts/deployments.testnet.json`](contracts/deployments.testnet.json). Platform/admin/treasury account: `GBXHSFI2YQRKX5J2IODMKS2TSKHOCM7L52KBI355SYJN57PKE4RMBGXH`.
+Source of truth: [`contracts/deployments.testnet.json`](contracts/deployments.testnet.json). Platform, admin and treasury account: `GBXHSFI2YQRKX5J2IODMKS2TSKHOCM7L52KBI355SYJN57PKE4RMBGXH`.
 
 | Contract | ID |
 |---|---|
 | DUSD (demo dollar) | `CCGSQJLEXW2W6FUY5UVDUZQWHHEBUA2SC57QNECZ3372JGSM6RYH7WZD` |
 | Exchange | `CC4M7WNBYBP75IAISX6EB52PRIAP7AR7V7WPIUGC2JCVG7OIOZ6H5OSK` |
-| ASTRA token / offering | `CDG24Q64I7O66URCZ46LLW3XCWWQGWPLCF2FDNV2SEZYIWKABKMEZIUW` / `CBDRSAECPVQD6IKNEVMLLSSU3LKAFQXCOIPOK2HEBNDBQ5OS225UYEDT` |
-| NOVA token / offering | `CB6A2YYERNBBLB5QDUOXWXLSEARUIGX7WYYHA6LK7QIYUPPQ3MWM4BOZ` / `CDHK54QIXS7G4J2RKHGAJIH3JT2QPJYPW2PQ3WJSBEOPMOTTI2IGARWM` |
-| VERT token / offering | `CCT5EDEZ6YLYZKRLJZN4QA56SJWBCV6JSJK2LPZIDALBGJJF66TT3ZW7` / `CBNJSVH334L5GWGA5RM6SIALG7EUFOPAH6S3D4TQLIBXM3O7ALD5TFB4` |
+| ASTRA token | `CDG24Q64I7O66URCZ46LLW3XCWWQGWPLCF2FDNV2SEZYIWKABKMEZIUW` |
+| ASTRA offering | `CBDRSAECPVQD6IKNEVMLLSSU3LKAFQXCOIPOK2HEBNDBQ5OS225UYEDT` |
+| NOVA token | `CB6A2YYERNBBLB5QDUOXWXLSEARUIGX7WYYHA6LK7QIYUPPQ3MWM4BOZ` |
+| NOVA offering | `CDHK54QIXS7G4J2RKHGAJIH3JT2QPJYPW2PQ3WJSBEOPMOTTI2IGARWM` |
+| VERT token | `CCT5EDEZ6YLYZKRLJZN4QA56SJWBCV6JSJK2LPZIDALBGJJF66TT3ZW7` |
+| VERT offering | `CBNJSVH334L5GWGA5RM6SIALG7EUFOPAH6S3D4TQLIBXM3O7ALD5TFB4` |
+| DGOLD token | `CCIC7VA5FXJS3MTLFYSANYGNECWELB3QRR5UGIB4KCZ7DKINNFMCPCIE` |
+| DGOLD offering | `CCQUHDWXE6ZHL2OLJJA7TDMJG67NV2YR2QDGEH5MHMCAIGQQ4WLVJCVB` |
 
-Example confirmed Testnet transactions from the automated end-to-end runs (checked on Horizon: `successful: true`):
+Confirmed Testnet transactions from the automated end-to-end runs (Horizon reports `successful: true`):
 
 | What | Hash | Ledger |
 |---|---|---|
@@ -157,50 +361,61 @@ Example confirmed Testnet transactions from the automated end-to-end runs (check
 | Primary subscription (wallet-signed) | `dbe21d54bbcff9f704a08d6ca17bb3c3793cc8b9a537297972d996a163b6a615` | 6384120 |
 | Demo faucet mint | `565cd83c265381adfbd85493090f86420acd44b4009b2d215a4f439958bdd043` | 6384118 |
 
-View at `https://stellar.expert/explorer/testnet/tx/<hash>`.
+View a transaction at `https://stellar.expert/explorer/testnet/tx/<hash>`.
 
-## Demo instructions
+### Deployment
 
-Full script: [docs/DEMO.md](docs/DEMO.md). In short: sign in as the seeded admin and approve two investors' eligibility; Investor A connects wallet 1, uses the demo faucet, subscribes to ASTRA shares and signs; A places a sell order; Investor B (wallet 2) takes the faucet, places a matching buy; either party opens **My activity → Start settlement & sign**, both sign in their wallets; the ledger confirms and both balances and histories update.
+```mermaid
+flowchart LR
+  G[GitHub master] -- push --> V[Vercel<br/>apps/web]
+  G -- push --> R[Railway]
+  R --> API[api service]
+  R --> WK[worker service]
+  R --> PG[(PostgreSQL)]
+  V -- HTTPS and cookies --> API
+  API --> PG
+  WK --> PG
+  API --> ST[Stellar Testnet]
+```
 
-## Deployment
-
-Frontend → Vercel, API + worker + PostgreSQL → Railway. Configuration is in the repo (`apps/web/vercel.json`, `railway.*.json`, `deploy/*.Dockerfile`) and the procedure is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). **Live:** web https://equora-puce-six.vercel.app, API https://api-production-6788e416.up.railway.app. See the M4 report.
+Configuration lives in the repo (`apps/web/vercel.json`, `railway.*.json`, `deploy/*.Dockerfile`). The procedure is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Business model (proposed)
 
-The demo charges no fees, and the exchange contract has no fee parameter yet. This is how a production Equora would earn, designed so revenue grows with the two things the product exists to grow: money raised and shares traded. The rates are illustrative starting points to validate with real issuers and investors, not commitments.
+The demo charges no fees, and the exchange contract has no fee parameter yet. A production Equora would earn in ways that grow with money raised and shares traded. The rates are illustrative starting points to validate with real issuers and investors, not commitments.
 
 | Who pays | What | Basis |
 |---|---|---|
-| Issuer | **Listing fee**, one-time, charged when an offering is approved | Flat fee, covers review and contract deployment |
-| Issuer | **Success fee** on capital raised in the primary offering | Small percentage of funds raised, e.g. 1 to 3% |
-| Buyer and seller | **Trading fee** on every settled secondary trade | Small percentage per side, e.g. 0.1 to 0.5%, taken inside the same atomic settlement |
+| Issuer | **Listing fee**, one time, charged when an offering is approved | Flat fee covering review and contract deployment |
+| Issuer | **Success fee** on capital raised in the primary offering | Small percentage of funds raised, for example 1 to 3% |
+| Buyer and seller | **Trading fee** on every settled secondary trade | Small percentage per side, for example 0.1 to 0.5%, taken inside the same atomic settlement |
 | Issuer | **Investor tools**: cap-table exports, investor updates, reporting | Optional subscription |
 
-Costs stay low: Stellar fees are a fraction of a cent per transaction (Equora sponsors them today), hosting is two small services, and the main variable cost is compliance review.
+Costs stay low. Stellar fees are a fraction of a cent per transaction (Equora sponsors them today), hosting is two small services, and the main variable cost is compliance review.
 
 ## Roadmap
 
-**Built so far:** primary offerings, a limit-order secondary market with atomic dual-signed settlement, issuer and admin apps with guided walkthroughs, automatic contract deployment on approval, oracle-anchored price bands, and a chain event indexer.
+**Built so far:** primary offerings, a limit-order secondary market with atomic dual-signed settlement, issuer and admin apps with guided walkthroughs, automatic contract deployment on approval, oracle-anchored price bands, a chain event indexer and a one-command local setup.
 
-**Next**
-- Verify signing with real wallet extensions (Freighter, xBull, LOBSTR), the main open item in the limitations below.
-- Passkey smart wallets and sponsored fees, so a new investor can start without installing an extension.
-- Fund with USDC through a Stellar anchor or CCTP instead of demo dollars.
-- Point price bands at a live Testnet oracle feed (SEP-40, e.g. Reflector), and ship the compiled contracts in the API image so approving an offering deploys its contracts on the hosted site too.
-
-**Later**
-- Standard compliance modules for the token (transfer restrictions, investor limits) and a KYC provider.
-- Confidential balances for sensitive holdings.
-- An independent security audit and legal review before any mainnet use.
+| Horizon | Item |
+|---|---|
+| Next | Verify signing with real wallet extensions (Freighter, xBull, LOBSTR), the main open item below |
+| Next | Passkey smart wallets and sponsored fees, so a new investor starts without an extension |
+| Next | Fund with USDC through a Stellar anchor or CCTP instead of demo dollars |
+| Next | Point price bands at a live Testnet oracle feed (SEP-40, for example Reflector) and ship compiled contracts in the API image so approval deploys contracts on the hosted site |
+| Next | A self-contained local chain mode: the wizard creates a fresh Testnet signer and deploys its own contracts, so every on-chain flow works locally with no shared key |
+| Later | Standard compliance modules (transfer restrictions, investor limits) and a KYC provider |
+| Later | Confidential balances for sensitive holdings |
+| Later | An independent security audit and legal review before any mainnet use |
 
 ## Known limitations
 
-- **Real wallet extensions are not verified.** Signing (`signTransaction`, `signMessage`, and especially `signAuthEntry` for Testnet's protocol-26 address-V2 credentials) was exercised with script-held keys on live Testnet, not with Freighter/xBull/LOBSTR. Test with two real wallets before demoing.
-- Both parties must sign a settlement within ~12 minutes or it expires and the quantity returns to the book.
-- No order-expiry job, no dedicated order-history page, no password recovery. (Issuers can edit draft offerings and admins can pause or resume subscriptions.)
-- Reconciliation of in-flight transactions runs in the API (on read and a 5-second sweeper); the worker app only hosts the queue.
-- A live *failed on-chain* settlement is covered at database level only.
-- Vitest occasionally fails to load the Nest app on the first run after edits (DI "Reflector" error); a rerun passes. Root cause unresolved.
-- Testnet only; the Stellar Testnet resets periodically, which invalidates deployed contracts (redeploy with `contracts/deploy-offering.sh`).
+- **Real wallet extensions are not verified.** Signing (`signTransaction`, `signMessage` and especially `signAuthEntry` for Testnet's protocol-26 address-V2 credentials) was exercised with script-held keys on live Testnet, not with Freighter, xBull or LOBSTR. Test with two real wallets before demoing.
+- A local run cannot use the faucet, allowlist sync or auto-deploy (see [How to run](#how-to-run)).
+- Both parties must sign a settlement within about 12 minutes or it expires and the quantity returns to the book.
+- No order-expiry job, no dedicated order-history page, no password recovery. Issuers can edit draft offerings and admins can pause or resume subscriptions.
+- In-flight transactions are reconciled in the API (on read and a 5-second sweeper). The worker app only hosts the queue.
+- A live failed on-chain settlement is covered at database level only.
+- Vitest occasionally fails to load the Nest app on the first run after edits (DI "Reflector" error). A rerun passes. Root cause unresolved.
+- Testnet only. Testnet resets periodically, which invalidates deployed contracts (redeploy with `contracts/deploy-offering.sh`).
+- The one-command setup was tested on Windows with an existing local PostgreSQL. The Docker path is written but untested here.

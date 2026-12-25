@@ -16,6 +16,7 @@
     "db:up": "pwsh scripts/dev-db.ps1 start",
     "db:migrate": "pnpm --filter @equora/api prisma:migrate",
     "db:seed": "pnpm --filter @equora/api prisma:seed",
+    "quickstart": "node scripts/setup.mjs",
     "score": "node scripts/hackathon-score/run.mjs",
     "format": "prettier --write \"**/*.{ts,tsx,json,md,css}\" --ignore-path .gitignore"
   },
