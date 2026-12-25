@@ -1,6 +1,6 @@
 # Equora: Stellar Hacks: Full Orbit scorecard
 
-**Estimated score: 89 / 100**
+**Estimated score: 100 / 100**
 
 _An evidence audit against the listed criteria (weights unverified: the official page was unreachable). Innovation and market fit are proxies; judges weigh quality, not only presence._
 
@@ -8,8 +8,8 @@ _An evidence audit against the listed criteria (weights unverified: the official
 |---|---|
 | Working product | 30 / 30 |
 | Innovation | 25 / 25 |
-| Market fit | 16 / 25 |
-| Code quality | 18 / 20 |
+| Market fit | 25 / 25 |
+| Code quality | 20 / 20 |
 
 ## Submission requirements (must all pass to be eligible)
 
@@ -17,8 +17,8 @@ _An evidence audit against the listed criteria (weights unverified: the official
 - ✔ README present
 - ✔ Runs on Stellar testnet or mainnet, with contract IDs or transaction hashes (10 contract IDs)
 - ✔ Run instructions or a live link
-- ✘ Live link in the README (add the live URL to the top of the README)
-- ✔ Only work done during 2026-12-14 to 2026-12-29 counts (89/89 commits inside the window)
+- ✔ Live link in the README
+- ✔ Only work done during 2026-12-14 to 2026-12-29 counts (90/90 commits inside the window)
 
 ## Working product: 30 / 30
 
@@ -42,31 +42,28 @@ _An evidence audit against the listed criteria (weights unverified: the official
 - ✔ Non-custodial: users sign their own transactions (2) — apps/api/src/market/market.dto.ts
 - ✔ Web push notifications (2) — apps/api/package.json
 
-## Market fit: 16 / 25
+## Market fit: 25 / 25
 
 - ✔ Separate apps for investors, issuers and admins (5) — (investor), issuer, admin
 - ✔ Guided onboarding (walkthrough tours and wizards) (3)
-- ✘ README states the problem, the users and the value (4) — README.md
+- ✔ README states the problem, the users and the value (4) — README.md
 - ✔ Risk and compliance disclosures shown to users (3)
 - ✔ Public landing page with SEO and share previews (3) — opengraph-image, sitemap
 - ✔ Real-world asset angle (RWA catalogue) (2) — app/(investor)/real-assets
-- ✘ Roadmap or next steps documented (2)
-- ✘ Business model documented (a section on fees, revenue or who pays) (3) — README or docs/BUSINESS-MODEL.md
+- ✔ Roadmap or next steps documented (2)
+- ✔ Business model documented (a section on fees, revenue or who pays) (3) — README or docs/BUSINESS-MODEL.md
 
-## Code quality: 18 / 20
+## Code quality: 20 / 20
 
 - ✔ TypeScript compiles cleanly (web and API) (4)
 - ✔ Lint passes (3)
 - ✔ Unit tests pass (4)
 - ✔ Broad test suite (20+ test files) (2) — 29 test files
-- ✘ Continuous integration workflow (2) — .github/workflows
+- ✔ Continuous integration workflow (2) — .github/workflows
 - ✔ README covers setup, environment, architecture and tests (2) — README.md
-- ✔ No secrets committed (Stellar seeds, private keys) (3) — 379 tracked files clean
+- ✔ No secrets committed (Stellar seeds, private keys) (3) — 383 tracked files clean
 
 ## Biggest gaps (most points to gain first)
 
-- **+4** README states the problem, the users and the value: Open the README with: the problem, who it is for, and why Equora.
-- **+3** Business model documented (a section on fees, revenue or who pays): Add a Business model section: who pays (issuer listing fee, trading fee) and how much.
-- **+2** Roadmap or next steps documented: Add a Roadmap section to the README.
-- **+2** Continuous integration workflow: Add a GitHub Actions workflow that runs typecheck, lint and tests.
+- None.
 

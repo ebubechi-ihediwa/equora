@@ -133,7 +133,7 @@ g('Public source repository', onlineOnly(live.repo?.status === 200 && !JSON.pars
 g('README present', readme.length > 500);
 g('Runs on Stellar testnet or mainnet, with contract IDs or transaction hashes', ids.length > 0 && /C[A-Z2-7]{55}|tx(\s|-)?hash/i.test(docsText), `${ids.length} contract IDs`);
 g('Run instructions or a live link', /pnpm|npm run|install/i.test(readme) || /https?:\/\/[^\s)]*vercel\.app/.test(readme), '');
-g('Live link in the README', /https?:\/\/[^\s)]*(vercel\.app|railway\.app)/.test(readme), 'add the live URL to the top of the README');
+g('Live link in the README', /https?:\/\/[^\s)]*(vercel\.app|railway\.app)/.test(readme));
 const dates = sh('git log --format=%ad --date=short').out.split('\n').filter(Boolean);
 const outside = dates.filter((d) => d < WINDOW.start || d > WINDOW.end).length;
 g(`Only work done during ${WINDOW.start} to ${WINDOW.end} counts`, outside === 0, `${dates.length - outside}/${dates.length} commits inside the window`);

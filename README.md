@@ -8,7 +8,33 @@ Own a piece of what comes next. Companies issue tokenised equity in a **primary 
 |---|---|
 | M1 Foundation · M2 Discovery & issuance · M3 Secondary market & settlement | ✅ implemented and verified ([M1](docs/M1-REPORT.md), [M2](docs/M2-REPORT.md), [M3](docs/M3-REPORT.md)) |
 | M4 Integration, hardening, documentation | ✅ see [docs/M4-REPORT.md](docs/M4-REPORT.md) |
-| M4 hosted deployment (Vercel + Railway) | ⏳ prepared, **not yet deployed** — see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+| M4 hosted deployment (Vercel + Railway) | ✅ **live** since 24 Dec 2026 — see [Live demo](#live-demo) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+
+## Live demo
+
+| | |
+|---|---|
+| **Web app** | https://equora-puce-six.vercel.app |
+| **API** | https://api-production-6788e416.up.railway.app/api/v1 (health: `/health/ready`) |
+| **Network** | Stellar **Testnet**: every contract is listed under [Contracts on Stellar Testnet](#contracts-on-stellar-testnet) |
+
+Anyone can register as an investor and try it with a Stellar wallet (the demo faucet hands out demo dollars). The admin and issuer demo logins are given in the submission notes rather than published here. The click-by-click walkthrough is [docs/DEMO.md](docs/DEMO.md).
+
+## The problem
+
+Equity in young companies is illiquid and opaque. A startup raises from a handful of investors through paperwork-heavy rounds, small investors are shut out, and a shareholder who wants to sell usually cannot. Platforms that "tokenise" equity mostly keep custody of the assets and the ownership records in their own database, so the buyer still has to trust the platform.
+
+## Who it is for
+
+- **Investors** subscribe to an offering, then buy and sell shares from their own wallet.
+- **Issuers** list a company and run an offering with guided wizards, then watch subscriptions and the cap table fill in.
+- **Reviewers (admins)** approve companies, offerings and investor eligibility, with an audit trail of every decision.
+
+## Why Equora
+
+- **Nobody has to trust the platform.** The wallet signs every transaction and Equora never holds a key. Eligibility is enforced inside the token contract, and a trade settles in one atomic call that both parties sign.
+- **The chain is the source of truth.** Balances and trade status come from the ledger, not from our database.
+- **The whole workflow exists, not only the token.** Issuer wizards, an admin review centre, automatic contract deployment on approval, oracle-anchored price bands and a chain event indexer sit around the contracts.
 
 ## Demo-only asset model
 
@@ -93,6 +119,7 @@ Later sessions: `pnpm db:up`.
 | `pnpm dev` · `pnpm build` | run / build everything |
 | `pnpm lint` · `pnpm typecheck` · `pnpm test` | quality gates (API tests need the local database; chain tests need `.env` contract IDs + signer and internet) |
 | `pnpm dev:web` · `pnpm dev:api` | one app |
+| `pnpm score` | estimate Equora's score against the Stellar Hacks: Full Orbit judging criteria (`--tests` for the full run) |
 | `pnpm --filter @equora/api prisma:migrate` / `prisma:deploy` / `prisma:seed` | dev migration / apply existing migrations / seed |
 | `pnpm --filter @equora/worker dev` | worker |
 | `cd contracts && cargo test` | contract tests (equity-token 6, offering 6, exchange 5) |
@@ -126,13 +153,41 @@ Full script: [docs/DEMO.md](docs/DEMO.md). In short: sign in as the seeded admin
 
 ## Deployment
 
-Frontend → Vercel, API + worker + PostgreSQL → Railway. Configuration is in the repo (`apps/web/vercel.json`, `railway.*.json`, `deploy/*.Dockerfile`) and the procedure is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). **Deployment URLs: none yet** — see the M4 report.
+Frontend → Vercel, API + worker + PostgreSQL → Railway. Configuration is in the repo (`apps/web/vercel.json`, `railway.*.json`, `deploy/*.Dockerfile`) and the procedure is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). **Live:** web https://equora-puce-six.vercel.app, API https://api-production-6788e416.up.railway.app. See the M4 report.
+
+## Business model (proposed)
+
+The demo charges no fees, and the exchange contract has no fee parameter yet. This is how a production Equora would earn, designed so revenue grows with the two things the product exists to grow: money raised and shares traded. The rates are illustrative starting points to validate with real issuers and investors, not commitments.
+
+| Who pays | What | Basis |
+|---|---|---|
+| Issuer | **Listing fee**, one-time, charged when an offering is approved | Flat fee, covers review and contract deployment |
+| Issuer | **Success fee** on capital raised in the primary offering | Small percentage of funds raised, e.g. 1 to 3% |
+| Buyer and seller | **Trading fee** on every settled secondary trade | Small percentage per side, e.g. 0.1 to 0.5%, taken inside the same atomic settlement |
+| Issuer | **Investor tools**: cap-table exports, investor updates, reporting | Optional subscription |
+
+Costs stay low: Stellar fees are a fraction of a cent per transaction (Equora sponsors them today), hosting is two small services, and the main variable cost is compliance review.
+
+## Roadmap
+
+**Built so far:** primary offerings, a limit-order secondary market with atomic dual-signed settlement, issuer and admin apps with guided walkthroughs, automatic contract deployment on approval, oracle-anchored price bands, and a chain event indexer.
+
+**Next**
+- Verify signing with real wallet extensions (Freighter, xBull, LOBSTR), the main open item in the limitations below.
+- Passkey smart wallets and sponsored fees, so a new investor can start without installing an extension.
+- Fund with USDC through a Stellar anchor or CCTP instead of demo dollars.
+- Point price bands at a live Testnet oracle feed (SEP-40, e.g. Reflector), and ship the compiled contracts in the API image so approving an offering deploys its contracts on the hosted site too.
+
+**Later**
+- Standard compliance modules for the token (transfer restrictions, investor limits) and a KYC provider.
+- Confidential balances for sensitive holdings.
+- An independent security audit and legal review before any mainnet use.
 
 ## Known limitations
 
 - **Real wallet extensions are not verified.** Signing (`signTransaction`, `signMessage`, and especially `signAuthEntry` for Testnet's protocol-26 address-V2 credentials) was exercised with script-held keys on live Testnet, not with Freighter/xBull/LOBSTR. Test with two real wallets before demoing.
 - Both parties must sign a settlement within ~12 minutes or it expires and the quantity returns to the book.
-- No order-expiry job, no dedicated order-history page, no offering edit/pause/close, no password recovery.
+- No order-expiry job, no dedicated order-history page, no password recovery. (Issuers can edit draft offerings and admins can pause or resume subscriptions.)
 - Reconciliation of in-flight transactions runs in the API (on read and a 5-second sweeper); the worker app only hosts the queue.
 - A live *failed on-chain* settlement is covered at database level only.
 - Vitest occasionally fails to load the Nest app on the first run after edits (DI "Reflector" error); a rerun passes. Root cause unresolved.
