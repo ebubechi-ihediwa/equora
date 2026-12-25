@@ -73,21 +73,33 @@ docs/            specs, decisions, milestone reports, deployment & demo guides
 scripts/         dev-db.ps1 (project-local PostgreSQL on Windows)
 ```
 
-## Local setup
+## How to run
 
-Prerequisites: Node ≥ 22, pnpm 10, PostgreSQL 17 (Windows binaries at `C:\Program Files\PostgreSQL\17`, or any Postgres via `DATABASE_URL`). For contracts: Rust (`wasm32v1-none` target) and the Stellar CLI.
+**Quickest:** open the [live demo](#live-demo). Nothing to install, and it has the platform key that the on-chain features need.
+
+**On your machine.** You need Node ≥ 22, pnpm 10, a PostgreSQL 17 database and internet access (the app talks to Stellar Testnet). Browsing works without a wallet; to subscribe or trade, connect a Stellar wallet such as Freighter, xBull or LOBSTR on Testnet.
 
 ```bash
 pnpm install
-pwsh scripts/dev-db.ps1 init                   # first time: local Postgres on :54329, DBs `equora` and `equora_test`
-cp apps/api/.env.example apps/api/.env         # set AUTH_SECRET, SEED_DEMO_PASSWORD, and the contract IDs below
+# 1. A database on :54329 with two databases, `equora` and `equora_test`. Use either:
+pwsh scripts/dev-db.ps1 init                   #    Windows: project-local PostgreSQL 17
+docker run -d --name equora-db -p 54329:5432 -e POSTGRES_USER=equora -e POSTGRES_PASSWORD=equora_dev_pw -e POSTGRES_DB=equora postgres:17 \
+  && docker exec equora-db createdb -U equora equora_test      #    macOS / Linux / Windows with Docker
+# 2. Configuration. Fill in AUTH_SECRET and SEED_DEMO_PASSWORD, plus the contract IDs from the table below
+cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
+# 3. Schema and demo data
 pnpm --filter @equora/api prisma:migrate       # apply migrations
-pnpm --filter @equora/api prisma:seed          # demo accounts + 3 fictional companies/offerings
+pnpm --filter @equora/api prisma:seed          # demo accounts + fictional companies and offerings
+# 4. Start everything
 pnpm dev                                       # web http://localhost:3000 · api http://localhost:4010 (Swagger /api/docs)
 ```
 
-Later sessions: `pnpm db:up`.
+**The one command that starts the demo is `pnpm dev`** (after the steps above). Later sessions: `pnpm db:up` (Windows script) or `docker start equora-db`, then `pnpm dev`.
+
+**Environment variables:** the full list, with what each does, is in [Environment variables](#environment-variables). Only public values go in `apps/web/.env.local`. No secret is committed to the repository.
+
+**What needs the platform key.** Faucet minting, the eligibility allowlist sync and automatic contract deployment sign with `PLATFORM_SIGNER_SECRET`, the admin key of the deployed contracts. That key is not in the repo, so a local copy cannot run those flows against our contracts. To see the full on-chain journey, use the live demo, or deploy your own contracts from `contracts/` with your own funded Testnet account (see [contracts/README.md](contracts/README.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
 
 ## Environment variables
 

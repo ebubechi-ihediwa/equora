@@ -14,7 +14,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NAMES, WEIGHTS, WINDOW } from './rubric.mjs';
+import { NAMES, QUESTIONS, WEIGHTS, WINDOW } from './rubric.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = new Set(process.argv.slice(2));
@@ -67,7 +67,7 @@ const slow = {};
 if (args.has('--tests')) {
   slow.tscWeb = sh('pnpm --filter @equora/web exec tsc --noEmit'); slow.tscApi = sh('pnpm --filter @equora/api exec tsc --noEmit');
   slow.lint = sh('pnpm --filter @equora/web exec eslint features components app lib && pnpm --filter @equora/api exec eslint src');
-  slow.testWeb = sh('pnpm --filter @equora/web run test'); slow.testApi = sh('pnpm --filter @equora/api exec vitest run src');
+  slow.build = sh('pnpm build'); slow.testWeb = sh('pnpm --filter @equora/web run test'); slow.testApi = sh('pnpm --filter @equora/api exec vitest run src');
 }
 
 // ── the checks: [criterion, points, label, result, evidence, how to earn it] ─────────────────────
@@ -77,20 +77,32 @@ const add = (c, pts, label, result, evidence = '', fix = '') => checks.push({ c,
 const onlineOnly = (v) => (args.has('--offline') ? null : v);
 const testFiles = files.filter((f) => /\.(spec|test)\.tsx?$/.test(f) || /e2e-spec\.ts$/.test(f));
 
-// Working product (30)
-add('product', 4, 'Web app is live', onlineOnly(live.web?.status === 200), `${WEB} → ${live.web?.status ?? 'n/a'}`, 'Deploy the web app and keep it up.');
-add('product', 4, 'API is live and healthy (database and RPC up)', onlineOnly(live.ready?.status === 200 && /"database":"up"/.test(live.ready.text)), `${API}/health/ready → ${live.ready?.status ?? 'n/a'}`, 'Deploy the API and check /health/ready.');
-add('product', 6, 'Contracts exist on Stellar Testnet', onlineOnly(ids.length ? contractsFound / ids.length : false), `${contractsFound}/${ids.length} contract IDs found on the ledger`, 'Deploy the contracts and list the IDs in contracts/deployments.testnet.json.');
+// Working product (30): "Does it build, run and do what your README says?"
+add('product', 3, 'Web app is live', onlineOnly(live.web?.status === 200), `${WEB} → ${live.web?.status ?? 'n/a'}`, 'Deploy the web app and keep it up.');
+add('product', 3, 'API is live and healthy (database and RPC up)', onlineOnly(live.ready?.status === 200 && /"database":"up"/.test(live.ready.text)), `${API}/health/ready → ${live.ready?.status ?? 'n/a'}`, 'Deploy the API and check /health/ready.');
+add('product', 5, 'Contracts exist on Stellar Testnet (judges can verify)', onlineOnly(ids.length ? contractsFound / ids.length : false), `${contractsFound}/${ids.length} contract IDs found on the ledger`, 'Deploy the contracts and list the IDs in contracts/deployments.testnet.json.');
 const sold = offerings.filter((o) => { try { return BigInt(o.availableShares) < BigInt(o.totalShares); } catch { return false; } }).length;
-add('product', 3, 'Real subscriptions on at least 3 live offerings', onlineOnly(Math.min(1, sold / 3)), `${sold} offerings with confirmed subscriptions`, 'Subscribe to more offerings on the live site so judges see activity.');
+add('product', 2, 'Real subscriptions on at least 3 live offerings', onlineOnly(Math.min(1, sold / 3)), `${sold} offerings with confirmed subscriptions`, 'Subscribe to more offerings on the live site so judges see activity.');
 const traded = (Array.isArray(markets) ? markets : []).filter((m) => m.lastTradePrice || m.trades24h > 0).length;
-add('product', 3, 'Secondary-market trades settled on-chain', onlineOnly(traded > 0), `${traded} markets with a settled trade`, 'Settle at least one trade on the live site.');
+add('product', 2, 'Secondary-market trades settled on-chain', onlineOnly(traded > 0), `${traded} markets with a settled trade`, 'Settle at least one trade on the live site.');
+// A judge clones the repo and follows the README, so the README must name a start command that exists.
+const rootScripts = JSON.parse(read('package.json') || '{}').scripts ?? {};
+const pkgDir = { '@equora/api': 'api', '@equora/web': 'web', '@equora/worker': 'worker', '@equora/shared': '../packages/shared' };
+const scriptsOf = (name) => (name ? JSON.parse(read('apps', pkgDir[name] ?? '', 'package.json') || read(pkgDir[name]?.replace('../', '') ?? '', 'package.json') || '{}').scripts ?? {} : rootScripts);
+const fenced = [...readme.matchAll(/```(?:bash|sh)?\n([\s\S]*?)```/g)].flatMap((m) => m[1].split('\n')).concat([...readme.matchAll(/`(pnpm [^`]+)`/g)].map((m) => m[1]));
+const cmds = fenced.map((l) => l.trim().replace(/\s+#.*$/, '')).filter((l) => /^pnpm\s/.test(l)).map((l) => { const m = l.match(/^pnpm\s+(?:--filter\s+(\S+)\s+)?(?:run\s+)?([\w:-]+)/); return m ? { filter: m[1], name: m[2] } : null; }).filter((c) => c && !['install', 'add', 'exec', 'dlx', 'i'].includes(c.name));
+const missing = cmds.filter((c) => { try { return !(c.name in scriptsOf(c.filter)); } catch { return true; } });
+const startOk = /^#{1,4}\s.*how to run/im.test(readme) && 'dev' in rootScripts && /pnpm dev/.test(readme);
+add('product', 4, 'README has a "How to run" section with the one start command, and it exists', startOk, startOk ? 'pnpm dev' : 'no "How to run" heading or no start command', 'Add a "How to run" section with the setup steps, env vars and the single command that starts the demo.');
+add('product', 3, 'Every pnpm command in the README exists', cmds.length ? 1 - missing.length / cmds.length : false, `${cmds.length - missing.length}/${cmds.length} commands resolve${missing.length ? ' (missing: ' + missing.map((c) => c.name).join(', ') + ')' : ''}`, 'Fix or remove README commands that do not exist.');
+const links = [...readme.matchAll(/\]\(([^)#\s][^)]*)\)/g)].map((m) => decodeURIComponent(m[1].split('#')[0])).filter((l) => l && !/^(https?:|mailto:)/.test(l));
+const dead = links.filter((l) => !existsSync(p(l)));
+add('product', 2, 'README links to files that exist', links.length ? 1 - dead.length / links.length : true, dead.length ? `dead: ${dead.join(', ')}` : `${links.length} links resolve`, 'Fix dead README links.');
+add('product', 3, 'The project builds (pnpm build)', args.has('--tests') ? slow.build?.ok : null, args.has('--tests') ? '' : 'run with --tests', 'Make pnpm build pass from a clean clone.');
 const e2e = testFiles.filter((f) => /e2e-spec/.test(f)).length;
-add('product', 3, 'End-to-end tests against real Testnet', e2e >= 3, `${e2e} e2e spec files`, 'Add e2e specs for the main journeys.');
-add('product', 2, 'Wallet connection (Stellar Wallets Kit)', Boolean(grepAny(/stellar-wallets-kit/, /package\.json$/)), rel(grepAny(/stellar-wallets-kit/, /package\.json$/)), 'Add wallet connection.');
-add('product', 2, 'Demo guide for judges', has('docs', 'DEMO.md') && read('docs', 'DEMO.md').length > 800, 'docs/DEMO.md', 'Write docs/DEMO.md with a click-by-click script.');
-const pages = ['app/(investor)/discover', 'app/(investor)/portfolio', 'app/(investor)/markets', 'app/issuer/offerings/new', 'app/admin/reviews'].filter((d) => has('apps', 'web', ...d.split('/')));
-add('product', 3, 'Core journeys exist for investor, issuer and admin', pages.length / 5, `${pages.length}/5 key pages`, 'Build the missing pages.');
+add('product', 1, 'End-to-end tests against real Testnet', e2e >= 3, `${e2e} e2e spec files`, 'Add e2e specs for the main journeys.');
+add('product', 1, 'Wallet connection (Stellar Wallets Kit)', Boolean(grepAny(/stellar-wallets-kit/, /package\.json$/)), rel(grepAny(/stellar-wallets-kit/, /package\.json$/)), 'Add wallet connection.');
+add('product', 1, 'Demo guide for judges', has('docs', 'DEMO.md') && read('docs', 'DEMO.md').length > 800, 'docs/DEMO.md', 'Write docs/DEMO.md with a click-by-click script.');
 
 // Innovation (25)
 const feat = (pts, label, re, glob, fix) => { const f = grepAny(re, glob); add('innovation', pts, label, Boolean(f), rel(f), fix); };
@@ -132,8 +144,11 @@ const g = (label, ok, note = '') => gate.push({ label, ok, note });
 g('Public source repository', onlineOnly(live.repo?.status === 200 && !JSON.parse(live.repo.text || '{}').private), live.repo?.status === 404 ? `github.com/${REPO} is PRIVATE or missing (anonymous access gets 404): make it public before submitting` : `github.com/${REPO}`);
 g('README present', readme.length > 500);
 g('Runs on Stellar testnet or mainnet, with contract IDs or transaction hashes', ids.length > 0 && /C[A-Z2-7]{55}|tx(\s|-)?hash/i.test(docsText), `${ids.length} contract IDs`);
-g('Run instructions or a live link', /pnpm|npm run|install/i.test(readme) || /https?:\/\/[^\s)]*vercel\.app/.test(readme), '');
-g('Live link in the README', /https?:\/\/[^\s)]*(vercel\.app|railway\.app)/.test(readme));
+g('Run instructions: a "How to run" section (README or AGENTS.md) with setup, env vars and the one start command', /^#{1,4}\s.*how to run/im.test(readme + '\n' + read('AGENTS.md')) && /environment|env/i.test(readme) && /pnpm dev/.test(readme), 'heading "How to run", env vars, and `pnpm dev`');
+g('README says what it does, who it is for and how to run it', /who it is for/i.test(readme) && /how to run/i.test(readme) && readme.length > 1500, '');
+g('Unfinished or mocked parts are disclosed honestly', /known limitations/i.test(readme) && /demo only|testnet/i.test(readme), 'Known limitations + demo-only notice');
+g('No secrets in the repo (env vars documented, values not committed)', !leaks.length, leaks.length ? leaks.join(', ') : '');
+g('Live link in the README (optional but helps judges)', /https?:\/\/[^\s)]*(vercel\.app|railway\.app)/.test(readme));
 const dates = sh('git log --format=%ad --date=short').out.split('\n').filter(Boolean);
 const outside = dates.filter((d) => d < WINDOW.start || d > WINDOW.end).length;
 g(`Only work done during ${WINDOW.start} to ${WINDOW.end} counts`, outside === 0, `${dates.length - outside}/${dates.length} commits inside the window`);
@@ -155,10 +170,10 @@ const f1 = (n) => (Math.round(n * 10) / 10).toString();
 const mark = (r) => (r === true || (typeof r === 'number' && r >= 0.999) ? '✔' : r == null ? '·' : r === false || r <= 0.001 ? '✘' : '◐');
 const lines = [];
 lines.push(`# Equora: Stellar Hacks: Full Orbit scorecard`, '');
-lines.push(`**Estimated score: ${f1(score)} / ${max}**${unmeasured ? `  (${unmeasured} points not measured this run; add --tests for the full picture)` : ''}`, '');
-lines.push('_An evidence audit against the listed criteria (weights unverified: the official page was unreachable). Innovation and market fit are proxies; judges weigh quality, not only presence._', '');
-lines.push('| Criterion | Score |', '|---|---|', ...crit.map((x) => `| ${x.name} | ${f1(x.earned)} / ${x.weight} |`), '');
-lines.push('## Submission requirements (must all pass to be eligible)', '', ...gate.map((x) => `- ${x.ok == null ? '·' : x.ok ? '✔' : '✘'} ${x.label}${x.note ? ` (${x.note})` : ''}`), '');
+lines.push(`**Estimated score: ${f1(score)} / ${max}**${gate.some((x) => x.ok === false && /Public/.test(x.label)) ? '  ⚠ entry not eligible while the repository is private' : ''}${unmeasured ? `  (${unmeasured} points not measured this run; add --tests for the full picture)` : ''}`, '');
+lines.push('_An evidence audit against the official judging questions. Working product and code quality are mostly measured; innovation and market fit are proxies, because judges weigh quality, not only presence. Anything judges cannot confirm counts as not done._', '');
+lines.push('| Criterion | Judges ask | Score |', '|---|---|---|', ...crit.map((x) => `| ${x.name} | ${QUESTIONS[x.c]} | ${f1(x.earned)} / ${x.weight} |`), '');
+lines.push(`## Submission requirements (${gate.every((x) => x.ok !== false) ? 'all met' : 'NOT ELIGIBLE until these pass'})`, '', ...gate.map((x) => `- ${x.ok == null ? '·' : x.ok ? '✔' : '✘'} ${x.label}${x.note ? ` (${x.note})` : ''}`), '');
 for (const x of crit) { lines.push(`## ${x.name}: ${f1(x.earned)} / ${x.weight}`, '', ...x.cs.map((k) => `- ${mark(k.result)} ${k.label} (${k.pts})${k.evidence ? ` — ${k.evidence}` : ''}`), ''); }
 lines.push('## Biggest gaps (most points to gain first)', '', ...(gaps.length ? gaps.slice(0, 12).map((x) => `- **+${f1(x.lost)}** ${x.label}: ${x.fix}`) : ['- None.']), '');
 const out = lines.join('\n');
