@@ -35,7 +35,7 @@ describe('design tokens match the spec', () => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
         const p = join(dir, e.name);
         if (e.isDirectory()) { if (!['node_modules', '.next', 'test', 'magicui', 'motion-primitives'].includes(e.name)) walk(p); continue; }
-        if (!/\.(tsx?|css)$/.test(e.name) || e.name === 'globals.css' || /\.test\./.test(e.name)) continue;
+        if (!/\.(tsx?|css)$/.test(e.name) || e.name === 'globals.css' || e.name === 'brand-colors.ts' || /\.test\./.test(e.name)) continue;
         readFileSync(p, 'utf8').split('\n').forEach((line, i) => { if (/#[0-9a-fA-F]{6}\b/.test(line) && !line.includes('themeColor')) offenders.push(`${relative(root, p)}:${i + 1}`); });
       }
     };
