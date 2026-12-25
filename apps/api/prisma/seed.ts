@@ -35,7 +35,7 @@ for (const a of accounts) {
 }
 
 // ── Fictional demo companies + live Testnet offerings (contract IDs from contracts/deployments.testnet.json) ──
-const dep = JSON.parse(readFileSync(new URL('../../../contracts/deployments.testnet.json', import.meta.url), 'utf8'));
+const dep = JSON.parse(readFileSync(process.env.DEPLOYMENTS_FILE ?? new URL('../../../contracts/deployments.testnet.json', import.meta.url), 'utf8'));
 const U = 10_000_000n; // DUSD base units per 1.00
 const admin = await prisma.user.findUniqueOrThrow({ where: { email: 'admin@equora.demo' } });
 const issuer = await prisma.user.findUniqueOrThrow({ where: { email: 'issuer@astra-robotics.demo' } });

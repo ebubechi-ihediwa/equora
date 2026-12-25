@@ -157,10 +157,10 @@ Deviations from the original specs are recorded in [docs/DECISIONS.md](docs/DECI
 | `apps/api` | NestJS API, Prisma schema, migrations, seed |
 | `apps/worker` | Postgres-backed job worker |
 | `packages/shared` | Money maths, enums, network config |
-| `contracts/` | Soroban contracts and deployment records |
+| `contracts/` | Soroban contracts, deployment records, prebuilt `wasm/` |
 | `deploy/` | Dockerfiles for Railway |
 | `docs/` | Specs, decisions, milestone reports, deployment and demo guides |
-| `scripts/` | `setup.mjs` (one-command setup), `dev-db.ps1` (Windows database), `hackathon-score/` |
+| `scripts/` | `setup.mjs` (one-command setup), `chain-bootstrap.mjs` (deploys the demo contracts), `dev-db.ps1` (Windows database), `hackathon-score/` |
 
 ## How to run
 
@@ -169,8 +169,8 @@ There are two ways to see Equora. Pick one.
 | | **A. Live demo** | **B. Run it locally** |
 |---|---|---|
 | Install | Nothing | Node 22, pnpm 10, Docker or PostgreSQL |
-| Time | 0 minutes | About 5 minutes |
-| Wallet-signed steps and faucet | Work | Need our platform key, which is not in the repo |
+| Time | 0 minutes | About 10 minutes (5 of them deploying contracts) |
+| Wallet-signed steps and faucet | Work | Work, on contracts the wizard deploys for you (chain mode) |
 | Browsing, wizards, admin review, order books | Work | Work |
 | Best for | Judging the full on-chain journey | Reading and running the code |
 
@@ -197,7 +197,7 @@ cd equora
 pnpm quickstart
 ```
 
-`pnpm quickstart` is a guided wizard. It asks nothing and gathers no keys.
+`pnpm quickstart` is a guided wizard. It asks nothing and you gather no keys. It creates its own funded Testnet signer, so every on-chain flow works on your machine.
 
 ```mermaid
 flowchart TD
@@ -209,8 +209,9 @@ flowchart TD
   D -- "already on port 54329" --> U
   D -- "Docker running" --> DK[Start PostgreSQL 17 in Docker]
   D -- none --> X2[Stops with two ways to fix it]
-  U --> E[Generate secrets and write env files]
-  DK --> E
+  U --> CH[Chain mode: new Friendbot-funded signer,<br/>deploy DUSD, exchange and 4 offerings]
+  DK --> CH
+  CH --> E[Generate secrets and write env files]
   E --> M[Create tables and seed demo data]
   M --> L[Print and save demo logins]
   L --> G([Start web and API])
@@ -221,9 +222,10 @@ flowchart TD
 | 1 | Checks Node and pnpm | Stops with a clear message if missing |
 | 2 | Runs `pnpm install --frozen-lockfile`, builds `packages/shared` | `node_modules`, `packages/shared/dist` |
 | 3 | Finds or starts PostgreSQL 17 | Docker container `equora-db` on port 54329 |
-| 4 | Generates `AUTH_SECRET` and a demo password. Fills in the public contract IDs | `apps/api/.env`, `apps/web/.env.local` |
-| 5 | Generates the Prisma client, applies migrations, seeds four demo accounts and four fictional offerings | The database |
-| 6 | Prints the logins and starts everything | `logins.env` (git-ignored), then `pnpm dev` |
+| 4 | **Chain mode.** Creates a new Testnet account funded by Friendbot and deploys DUSD, the exchange and four offerings from the prebuilt wasm in `contracts/wasm` (3 to 5 minutes) | `.chain/` (git-ignored) |
+| 5 | Generates `AUTH_SECRET` and a demo password. Writes the new contract IDs and the signer into the env files | `apps/api/.env`, `apps/web/.env.local` |
+| 6 | Generates the Prisma client, applies migrations, seeds four demo accounts and four fictional offerings | The database |
+| 7 | Prints the logins and starts everything | `logins.env` (git-ignored), then `pnpm dev` |
 
 When it finishes:
 
@@ -240,10 +242,12 @@ When it finishes:
 | `--database-url <url>` | Use your own PostgreSQL instead of Docker |
 | `--force` | Replace existing env files (a `.bak` copy is kept) |
 | `--no-start` | Set up but do not start the servers |
+| `--no-chain` | Skip chain mode and point at the shared public contracts (faster, but faucet and wallet-signed steps will not work) |
+| `--fresh-chain` | Deploy new contracts even if `.chain/` has a previous set |
 
 Later sessions need only `docker start equora-db` and `pnpm dev`.
 
-**What a local run cannot do.** Faucet minting, the allowlist sync and automatic contract deployment sign with `PLATFORM_SIGNER_SECRET`. That is the admin key of our deployed contracts. It is deliberately not in the repository, because anyone holding it could mint demo dollars and administer the live contracts. To see those flows, use the live demo, or deploy your own contracts with your own funded Testnet account ([contracts/README.md](contracts/README.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
+**Why this is safe.** The signer is generated on your machine and holds Testnet funds only. It administers contracts that only you control. The key of our live deployment is never in the repository. If Friendbot or the network is down the wizard falls back to the shared contracts and says so. Rerun with `--force` to try chain mode again.
 
 <details>
 <summary><b>Manual setup</b> (what the wizard automates)</summary>
@@ -395,7 +399,7 @@ Costs stay low. Stellar fees are a fraction of a cent per transaction (Equora sp
 
 ## Roadmap
 
-**Built so far:** primary offerings, a limit-order secondary market with atomic dual-signed settlement, issuer and admin apps with guided walkthroughs, automatic contract deployment on approval, oracle-anchored price bands, a chain event indexer and a one-command local setup.
+**Built so far:** primary offerings, a limit-order secondary market with atomic dual-signed settlement, issuer and admin apps with guided walkthroughs, automatic contract deployment on approval, oracle-anchored price bands, a chain event indexer and a one-command local setup that deploys its own contracts.
 
 | Horizon | Item |
 |---|---|
@@ -403,7 +407,6 @@ Costs stay low. Stellar fees are a fraction of a cent per transaction (Equora sp
 | Next | Passkey smart wallets and sponsored fees, so a new investor starts without an extension |
 | Next | Fund with USDC through a Stellar anchor or CCTP instead of demo dollars |
 | Next | Point price bands at a live Testnet oracle feed (SEP-40, for example Reflector) and ship compiled contracts in the API image so approval deploys contracts on the hosted site |
-| Next | A self-contained local chain mode: the wizard creates a fresh Testnet signer and deploys its own contracts, so every on-chain flow works locally with no shared key |
 | Later | Standard compliance modules (transfer restrictions, investor limits) and a KYC provider |
 | Later | Confidential balances for sensitive holdings |
 | Later | An independent security audit and legal review before any mainnet use |
@@ -411,11 +414,11 @@ Costs stay low. Stellar fees are a fraction of a cent per transaction (Equora sp
 ## Known limitations
 
 - **Real wallet extensions are not verified.** Signing (`signTransaction`, `signMessage` and especially `signAuthEntry` for Testnet's protocol-26 address-V2 credentials) was exercised with script-held keys on live Testnet, not with Freighter, xBull or LOBSTR. Test with two real wallets before demoing.
-- A local run cannot use the faucet, allowlist sync or auto-deploy (see [How to run](#how-to-run)).
+- With `--no-chain` or a failed chain bootstrap, a local run points at the shared contracts and cannot use the faucet, allowlist sync or auto-deploy.
 - Both parties must sign a settlement within about 12 minutes or it expires and the quantity returns to the book.
 - No order-expiry job, no dedicated order-history page, no password recovery. Issuers can edit draft offerings and admins can pause or resume subscriptions.
 - In-flight transactions are reconciled in the API (on read and a 5-second sweeper). The worker app only hosts the queue.
 - A live failed on-chain settlement is covered at database level only.
 - Vitest occasionally fails to load the Nest app on the first run after edits (DI "Reflector" error). A rerun passes. Root cause unresolved.
 - Testnet only. Testnet resets periodically, which invalidates deployed contracts (redeploy with `contracts/deploy-offering.sh`).
-- The one-command setup was tested on Windows with an existing local PostgreSQL. The Docker path is written but untested here.
+- The one-command setup was tested on Windows with an existing local PostgreSQL. The Docker path is written but untested here. Chain mode was verified by deploying to Testnet, simulating a DUSD mint and checking an offering is open. A full wallet-signed trade on a freshly bootstrapped chain was not re-run.
