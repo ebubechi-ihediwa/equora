@@ -274,7 +274,7 @@ pnpm dev
 | Symptom | Cause | Fix |
 |---|---|---|
 | "No database found" | Docker is not running and nothing listens on 54329 | Start Docker Desktop or pass `--database-url` |
-| Port 3000 or 4010 busy | Another process uses it | Stop it, or change `PORT` in `apps/api/.env` |
+| Port 3000 or 4010 busy | Another process uses it | The wizard checks both up front and picks free ports on its own, then prints the real URLs. If your env files already exist, it stops and tells you to free the port or re-run with `--force` |
 | API refuses to start | Invalid env | Read the message. `src/config/env.ts` names the bad variable |
 | Login says incorrect password | Seeded with an older password | Run `pnpm quickstart --force` and use the new `logins.env` |
 | Wallet will not sign | Wallet is on the wrong network | Switch the wallet to **Testnet** |
