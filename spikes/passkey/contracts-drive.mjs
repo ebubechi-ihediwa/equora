@@ -1,0 +1,16 @@
+import puppeteer from 'puppeteer-core';
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+const R = 'C:/Users/Ebubechi/Documents/codes/stellar-hackathon/Equora/.chain/';
+const signer = JSON.parse(readFileSync(R + 'signer.json', 'utf8')).secret;
+const dep = JSON.parse(readFileSync(R + 'deployments.local.json', 'utf8'));
+const srv = createServer((q, r) => { const f = q.url.includes('bundle') ? 'bundle2.js' : 'index2.html'; r.setHeader('content-type', f.endsWith('js') ? 'text/javascript' : 'text/html'); r.end(readFileSync(f)); }).listen(5198);
+const b = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--no-sandbox'] });
+const p = await b.newPage();
+p.on('pageerror', (e) => console.log('[pageerror]', String(e).slice(0, 300)));
+const cdp = await p.createCDPSession(); await cdp.send('WebAuthn.enable');
+await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+await p.goto('http://localhost:5198/'); await p.waitForFunction('window.__ready');
+const out = await p.evaluate((s, d) => window.test(s, d), signer, dep);
+console.log((await p.evaluate(() => window.__log)).join('\n')); console.log(JSON.stringify(out, null, 1));
+await b.close(); srv.close();
