@@ -1,5 +1,5 @@
 import { HttpException, Injectable, Logger, ServiceUnavailableException, UnprocessableEntityException } from '@nestjs/common';
-import { Address, Contract, Keypair, Operation, TransactionBuilder, authorizeEntry, buildAuthorizationEntryPreimage, hash, nativeToScVal, rpc, scValToNative, xdr, Transaction } from '@stellar/stellar-sdk';
+import { Address, Contract, Keypair, Operation, StrKey, TransactionBuilder, authorizeEntry, buildAuthorizationEntryPreimage, hash, nativeToScVal, rpc, scValToNative, xdr, Transaction } from '@stellar/stellar-sdk';
 import { createHash } from 'node:crypto';
 import { AppConfig } from '../config/app-config.service.js';
 
@@ -80,6 +80,7 @@ export class StellarService {
    * unfunded wallet fails at settlement with an opaque "Auth, InvalidAction". "Not found" is re-checked once because the RPC node can blip.
    */
   async accountExists(address: string): Promise<boolean> {
+    if (this.isContractAccount(address)) return true; // a smart wallet is a contract, not a classic account
     for (let attempt = 0; ; attempt++) {
       try { await this.server.getAccount(address); return true; } catch (e) {
         if (/not found/i.test((e as Error).message ?? '')) { if (attempt === 0) { await new Promise((r) => setTimeout(r, 400)); continue; } return false; }
@@ -237,12 +238,99 @@ export class StellarService {
     try { return Keypair.fromPublicKey(address).verify(hash(this.preimage(entryB64, validUntil).toXDR()), Buffer.from(signatureB64, 'base64')); } catch { return false; }
   }
 
+  // ───────────── Passkey smart wallets (contract accounts) ─────────────
+  /** Contract accounts (C…) sign through their own __check_auth; classic accounts (G…) sign ed25519. */
+  isContractAccount(address: string): boolean { return StrKey.isValidContract(address); }
+
+  /** Simulates a call with the platform as source and returns the unsigned authorisation entry each party must sign. */
+  async preparePartyAuth(contractId: string, method: string, args: xdr.ScVal[], parties: string[]): Promise<{ entries: string[]; validUntil: number }> {
+    const tx = await this.build(this.platformAddress, contractId, method, args);
+    const sim = await this.rpcRead('simulation', () => this.server.simulateTransaction(tx));
+    if (rpc.Api.isSimulationError(sim)) {
+      const m = /#(\d+)/.exec(sim.error);
+      throw new UnprocessableEntityException({ code: 'SIMULATION_FAILED', message: `The contract rejected this transaction${m ? ` (code #${m[1]})` : ''}. Check eligibility, balance and offering limits.` });
+    }
+    const entries = (sim.result?.auth ?? []).filter((e) => ADDR_CREDS.includes(e.credentials.type));
+    const who = entries.map((e) => Address.fromScAddress(addrCreds(e).address).toString());
+    if (entries.length !== parties.length || !parties.every((p) => who.includes(p))) {
+      throw new UnprocessableEntityException({ code: 'UNEXPECTED_AUTH', message: 'The transaction asked for authorisations from unexpected accounts.' });
+    }
+    const latest = (await this.server.getLatestLedger()).sequence;
+    return { entries: entries.map((e) => e.toXDR('base64')), validUntil: latest + 150 };
+  }
+
+  /**
+   * A passkey party returns the WHOLE entry signed. Accept it only if it is the entry we prepared: same account,
+   * same nonce and the exact same invocation tree, with a signature attached. The ledger check happens on submission.
+   */
+  verifyPasskeyEntry(preparedB64: string, signedB64: string, address: string): boolean {
+    try {
+      const a = xdr.SorobanAuthorizationEntry.fromXDR(preparedB64, 'base64');
+      const b = xdr.SorobanAuthorizationEntry.fromXDR(signedB64, 'base64');
+      if (!ADDR_CREDS.includes(b.credentials.type)) return false;
+      const ca = addrCreds(a); const cb = addrCreds(b);
+      if (Address.fromScAddress(cb.address).toString() !== address) return false;
+      if (ca.nonce.toString() !== cb.nonce.toString()) return false;
+      if (a.rootInvocation.toXDR('base64') !== b.rootInvocation.toXDR('base64')) return false;
+      return (cb.signature as unknown as { type?: string }).type !== 'scvVoid';
+    } catch { return false; }
+  }
+
+  /** Assembles the platform-sourced transaction around already-signed entries and (unless dryRun) submits it. */
+  async invokeWithEntries(contractId: string, method: string, args: xdr.ScVal[], signedEntries: string[], dryRun = false): Promise<string> {
+    const kp = this.platformKeypair();
+    const auth = signedEntries.map((e) => xdr.SorobanAuthorizationEntry.fromXDR(e, 'base64'));
+    const base = await this.build(kp.publicKey(), contractId, method, args);
+    const baseOp = base.operations[0] as Operation.InvokeHostFunction;
+    const account = await this.rpcRead('account lookup', () => this.server.getAccount(kp.publicKey()));
+    const tx = new TransactionBuilder(account, { fee: '1000000', networkPassphrase: this.passphrase }).addOperation(Operation.invokeHostFunction({ func: baseOp.func, auth })).setTimeout(300).build();
+    const sim = await this.rpcRead('simulation', () => this.server.simulateTransaction(tx));
+    if (rpc.Api.isSimulationError(sim)) {
+      this.log.warn(`passkey authorisation rejected for ${method}: ${sim.error}`);
+      throw new UnprocessableEntityException({ code: 'PASSKEY_AUTH_REJECTED', message: 'The passkey signature was not accepted by the wallet contract. Try signing again.' });
+    }
+    if (dryRun) return '';
+    const prepared = rpc.assembleTransaction(tx, sim).build();
+    prepared.sign(kp);
+    const sent = await this.server.sendTransaction(prepared);
+    if (sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER') throw new UnprocessableEntityException({ code: 'SUBMIT_FAILED', message: 'The network rejected the transaction.' });
+    return sent.hash;
+  }
+
+  /** Fee-sponsored deployment of a passkey smart account. Only the audited-by-hash account wasm is accepted. */
+  async relayAccountDeployment(funcB64: string, authB64: string[], wasmHashHex: string): Promise<{ hash: string; ledger: number }> {
+    const kp = this.platformKeypair();
+    let func: xdr.HostFunction;
+    try { func = xdr.HostFunction.fromXDR(funcB64, 'base64'); } catch { throw new UnprocessableEntityException({ code: 'INVALID_XDR', message: 'The deployment could not be read.' }); }
+    if (func.type !== 'hostFunctionTypeCreateContractV2' || !func.toXDR('hex').includes(wasmHashHex.toLowerCase())) {
+      throw new UnprocessableEntityException({ code: 'RELAY_REJECTED', message: 'Only passkey wallet deployments are sponsored.' });
+    }
+    const auth = authB64.map((e) => xdr.SorobanAuthorizationEntry.fromXDR(e, 'base64'));
+    const account = await this.rpcRead('account lookup', () => this.server.getAccount(kp.publicKey()));
+    const tx = new TransactionBuilder(account, { fee: '2000000', networkPassphrase: this.passphrase }).addOperation(Operation.invokeHostFunction({ func, auth })).setTimeout(300).build();
+    const sim = await this.rpcRead('simulation', () => this.server.simulateTransaction(tx));
+    if (rpc.Api.isSimulationError(sim)) throw new UnprocessableEntityException({ code: 'RELAY_SIMULATION_FAILED', message: 'The wallet deployment was rejected by the network.' });
+    const prepared = rpc.assembleTransaction(tx, sim).build();
+    prepared.sign(kp);
+    const sent = await this.server.sendTransaction(prepared);
+    if (sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER') throw new UnprocessableEntityException({ code: 'SUBMIT_FAILED', message: 'The network rejected the wallet deployment.' });
+    // Wait for inclusion: the browser needs the creation ledger to prove the wallet's birth.
+    for (let i = 0; i < 30; i++) {
+      await new Promise((r) => setTimeout(r, 1500));
+      const o = await this.outcome(sent.hash);
+      if (o.state === 'SUCCESS') return { hash: sent.hash, ledger: o.ledger };
+      if (o.state === 'FAILED') throw new UnprocessableEntityException({ code: 'DEPLOY_FAILED', message: 'The wallet deployment failed on-chain.' });
+    }
+    throw new ServiceUnavailableException({ code: 'CHAIN_TIMEOUT', message: 'The network did not confirm the wallet in time. Try again.' });
+  }
+
   /** Attaches both verified signatures, re-simulates for fresh resources, platform-signs (fees only) and submits. */
   async finalizeSettlement(p: SettleParams, entries: string[], validUntil: number, sigs: Record<string, string>): Promise<string> {
     const kp = this.platformKeypair();
     const signed: xdr.SorobanAuthorizationEntry[] = [];
     for (const e of entries) {
       const addr = this.entryAddress(e);
+      if (this.isContractAccount(addr)) { signed.push(xdr.SorobanAuthorizationEntry.fromXDR(sigs[addr]!, 'base64')); continue; }
       signed.push(await authorizeEntry(xdr.SorobanAuthorizationEntry.fromXDR(e, 'base64'), async () => ({ signature: Buffer.from(sigs[addr]!, 'base64'), publicKey: addr }), validUntil, this.passphrase));
     }
     const base = await this.build(kp.publicKey(), this.exchangeId!, 'settle_trade', this.settleArgs(p));

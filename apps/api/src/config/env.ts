@@ -53,6 +53,10 @@ export const envSchema = z.object({
   ORACLE_BAND_BPS: z.coerce.number().int().min(10).max(9000).optional(),
   MARKET_BAND_BPS: z.coerce.number().int().min(10).max(9000).optional(),
   OPENING_BAND_BPS: z.coerce.number().int().min(10).max(9000).optional(),
+  /** Experimental passkey smart wallets (OpenZeppelin smart account, WebAuthn). Off by default. */
+  PASSKEYS_ENABLED: z.enum(['true', 'false']).default('false'),
+  PASSKEY_ACCOUNT_WASM_HASH: z.string().length(64).default('c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1'),
+  PASSKEY_VERIFIER_ID: z.string().default('CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F'),
   AUTO_DEPLOY_OFFERINGS: z.enum(['true', 'false']).default('true'),
   /** Directory holding the compiled equity_token.wasm / offering.wasm. Defaults to contracts/target/wasm32v1-none/release. */
   CONTRACTS_WASM_DIR: z.string().optional(),

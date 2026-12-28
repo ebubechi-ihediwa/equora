@@ -297,6 +297,19 @@ A tour of the whole product. Local logins come from `logins.env`. On the live si
 
 The full script with screenshots-level detail is [docs/DEMO.md](docs/DEMO.md). Steps 4 to 9 need the live demo or your own contracts.
 
+### Passkey wallets (experimental)
+
+With `PASSKEYS_ENABLED=true` the connect dialog offers **Passkey (experimental)**. A passkey wallet is a Soroban contract account (an OpenZeppelin smart account) whose signer is a WebAuthn passkey on the user's device, so a new investor needs no extension and no XLM. It is off on the hosted demo.
+
+| Step | What happens |
+|---|---|
+| Create | The browser makes a passkey and a smart account. The API sponsors the deployment through `POST /passkey/relay`, which only accepts the approved account code |
+| Verify | The API issues a one-use authorisation entry. The passkey signs it and the wallet contract itself must accept it (checked by simulation) |
+| Subscribe | The platform sources and pays the transaction. The passkey signs only its own authorisation entry |
+| Trade | Settlement accepts a signed entry from a passkey party in place of an ed25519 signature. The other party can be a normal wallet |
+
+Tested on Testnet in a real browser session with a virtual authenticator: create, verify, faucet, subscribe to 10 ASTRA, then a dual-signed trade settled against a normal Stellar wallet (details in [spikes/passkey](spikes/passkey/README.md)). The SDK is unaudited and a real device passkey has not been tried.
+
 ## Reference
 
 ### Environment variables
@@ -316,6 +329,7 @@ The full script with screenshots-level detail is [docs/DEMO.md](docs/DEMO.md). S
 | `ACCESS_TOKEN_TTL_SECONDS`, `REFRESH_TOKEN_TTL_DAYS` | No | 900 and 14 |
 | `RATE_LIMIT_ENABLED` | No | Default true (120 per minute, 10 per minute on auth and wallet verify) |
 | `SWAGGER_ENABLED` | No | Set `false` in production |
+| `PASSKEYS_ENABLED` | No | Experimental passkey smart wallets. Default false. `pnpm quickstart` turns it on in chain mode. Needs the platform key to sponsor fees |
 | `AUTO_DEPLOY_OFFERINGS` | No | Deploy contracts on approval. Needs the platform key and compiled wasm |
 | `STELLAR_RPC_URL`, `HORIZON_URL` | No | SDF Testnet defaults. Only Testnet is accepted |
 | `SEED_DEMO_PASSWORD` | Seed only | At least 10 chars. Never use in production |
@@ -404,7 +418,7 @@ Costs stay low. Stellar fees are a fraction of a cent per transaction (Equora sp
 | Horizon | Item |
 |---|---|
 | Next | Verify signing with real wallet extensions (Freighter, xBull, LOBSTR), the main open item below |
-| Next | Passkey smart wallets and sponsored fees, so a new investor starts without an extension |
+| Next | Passkey wallets from experimental to default: a real-device test, a spending-limit policy and a recovery signer (a first version is built, see [Passkey wallets](#passkey-wallets-experimental)) |
 | Next | Fund with USDC through a Stellar anchor or CCTP instead of demo dollars |
 | Next | Point price bands at a live Testnet oracle feed (SEP-40, for example Reflector) and ship compiled contracts in the API image so approval deploys contracts on the hosted site |
 | Later | Standard compliance modules (transfer restrictions, investor limits) and a KYC provider |

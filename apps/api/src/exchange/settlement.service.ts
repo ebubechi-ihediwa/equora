@@ -44,7 +44,10 @@ export class SettlementService {
     return {
       tradeId: t.id, status: t.status, role, transactionId: t.settlementTransactionId, signed, failureReason: t.failureReason,
       signingRequest: mine && t.status === 'SETTLEMENT_PENDING' && !(role === 'BUYER' ? signed.buyer : signed.seller) && t.validUntilLedger
-        ? { address: myAddr, preimageXdr: this.stellar.authPreimageXdr(mine, t.validUntilLedger), networkPassphrase: this.stellar.passphrase } : null,
+        ? (this.stellar.isContractAccount(myAddr)
+          ? { kind: 'passkey' as const, address: myAddr, entryXdr: mine, validUntil: t.validUntilLedger, networkPassphrase: this.stellar.passphrase }
+          : { kind: 'ed25519' as const, address: myAddr, preimageXdr: this.stellar.authPreimageXdr(mine, t.validUntilLedger), networkPassphrase: this.stellar.passphrase })
+        : null,
     };
   }
 
@@ -100,7 +103,8 @@ export class SettlementService {
     const entries = t.authEntries as string[];
     const addr = role === 'BUYER' ? t.buyerWallet : t.sellerWallet;
     const entry = entries.find((e) => this.stellar.entryAddress(e) === addr)!;
-    if (!this.stellar.verifyAuthSignature(entry, t.validUntilLedger, addr, signature)) throw new BadRequestException({ code: 'INVALID_SIGNATURE', message: 'The signature does not match your wallet and this exact trade.' });
+    const valid = this.stellar.isContractAccount(addr) ? this.stellar.verifyPasskeyEntry(entry, signature, addr) : this.stellar.verifyAuthSignature(entry, t.validUntilLedger, addr, signature);
+    if (!valid) throw new BadRequestException({ code: 'INVALID_SIGNATURE', message: 'The signature does not match your wallet and this exact trade.' });
     const field = role === 'BUYER' ? 'buyerSignature' : 'sellerSignature';
     // Conditional update: a signature is recorded once, and only while the trade still awaits signatures.
     const claimed = await this.prisma.trade.updateMany({ where: { id, status: 'SETTLEMENT_PENDING', [field]: null }, data: { [field]: signature } });

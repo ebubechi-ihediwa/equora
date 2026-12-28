@@ -17,7 +17,7 @@ export interface TradeDto {
 }
 export interface SettlementView {
   tradeId: string; status: string; role: 'BUYER' | 'SELLER'; transactionId: string | null; signed: { buyer: boolean; seller: boolean }; failureReason: string | null;
-  signingRequest: { address: string; preimageXdr: string; networkPassphrase: string } | null;
+  signingRequest: ({ kind: 'ed25519'; address: string; preimageXdr: string; networkPassphrase: string } | { kind: 'passkey'; address: string; entryXdr: string; validUntil: number; networkPassphrase: string }) | null;
 }
 
 export const tradingApi = api.injectEndpoints({

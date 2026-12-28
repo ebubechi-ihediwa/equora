@@ -4,12 +4,15 @@
  * Equora never sees, requests or stores private keys; we persist only the chosen provider id.
  */
 import { config } from '@/lib/config';
+import * as passkey from './passkey';
 
 export interface WalletProviderInfo { id: string; name: string; icon: string; url: string; isAvailable: boolean }
 export type NetworkState = 'ok' | 'mismatch' | 'unknown';
 export interface WalletError { code: 'REJECTED' | 'UNAVAILABLE' | 'NETWORK' | 'UNSUPPORTED' | 'UNKNOWN'; message: string }
 
 const STORAGE_KEY = 'equora.wallet.provider';
+export const PASSKEY_ID = 'passkey';
+export const isPasskeyProvider = (id: string | null | undefined) => id === PASSKEY_ID;
 type Kit = typeof import('@creit.tech/stellar-wallets-kit/sdk').StellarWalletsKit;
 let kitPromise: Promise<Kit> | null = null;
 
@@ -44,14 +47,16 @@ export function normalizeWalletError(e: unknown): WalletError {
 }
 
 export async function listProviders(): Promise<WalletProviderInfo[]> {
-  const kit = await getKit();
+  const [kit, pk] = await Promise.all([getKit(), passkey.passkeyConfig()]);
   const wallets = await kit.refreshSupportedWallets();
-  return wallets
+  const passkeyEntry: WalletProviderInfo[] = pk.enabled ? [{ id: PASSKEY_ID, name: 'Passkey (experimental)', icon: '', url: '', isAvailable: true }] : [];
+  return [...passkeyEntry, ...wallets
     .map((w) => ({ id: w.id, name: w.name, icon: w.icon, url: w.url, isAvailable: w.isAvailable }))
-    .sort((a, b) => Number(b.isAvailable) - Number(a.isAvailable) || a.name.localeCompare(b.name));
+    .sort((a, b) => Number(b.isAvailable) - Number(a.isAvailable) || a.name.localeCompare(b.name))];
 }
 
 export async function readNetwork(): Promise<{ state: NetworkState; passphrase: string | null }> {
+  if (isPasskeyProvider(typeof window === 'undefined' ? null : localStorage.getItem(STORAGE_KEY))) return { state: 'ok', passphrase: config.networkPassphrase }; // a passkey wallet only exists on the configured network
   const kit = await getKit();
   try {
     const { networkPassphrase } = await kit.getNetwork();
@@ -62,7 +67,18 @@ export async function readNetwork(): Promise<{ state: NetworkState; passphrase: 
   }
 }
 
+/** Set by the app so a new passkey wallet can be deployed through the authenticated API. */
+let passkeyRelay: ((func: string, auth: string[]) => Promise<{ hash: string; ledger: number }>) | null = null;
+export function setPasskeyRelay(fn: (func: string, auth: string[]) => Promise<{ hash: string; ledger: number }>) { passkeyRelay = fn; }
+
 export async function connectProvider(id: string): Promise<{ address: string }> {
+  if (isPasskeyProvider(id)) {
+    if (!passkeyRelay) throw new Error('Sign in to Equora first, then connect a passkey.');
+    const existing = await passkey.connectExistingPasskey().catch(() => null);
+    const { address } = existing ?? (await passkey.createPasskeyWallet(passkeyRelay));
+    localStorage.setItem(STORAGE_KEY, id);
+    return { address };
+  }
   const kit = await getKit();
   kit.setWallet(id);
   const { address } = await kit.fetchAddress();
@@ -75,6 +91,7 @@ export async function connectProvider(id: string): Promise<{ address: string }> 
 export async function restoreConnection(): Promise<{ providerId: string; address: string } | null> {
   const id = typeof window === 'undefined' ? null : localStorage.getItem(STORAGE_KEY);
   if (!id) return null;
+  if (isPasskeyProvider(id)) { const r = await passkey.restorePasskey(); return r ? { providerId: id, address: r.address } : null; }
   try {
     const kit = await getKit();
     const { address } = await kit.fetchAddress();
@@ -85,6 +102,7 @@ export async function restoreConnection(): Promise<{ providerId: string; address
 }
 
 export async function disconnectWallet(): Promise<void> {
+  if (isPasskeyProvider(localStorage.getItem(STORAGE_KEY))) { localStorage.removeItem(STORAGE_KEY); await passkey.disconnectPasskey(); return; }
   localStorage.removeItem(STORAGE_KEY);
   try { await (await getKit()).disconnect(); } catch { /* wallet may already be gone */ }
 }
@@ -112,3 +130,6 @@ export async function signAuthEntryPreimage(preimageXdr: string, address: string
   const { signedAuthEntry } = await kit.signAuthEntry(preimageXdr, { address, networkPassphrase: config.networkPassphrase });
   return signedAuthEntry;
 }
+
+/** Passkey wallets sign the whole authorisation entry (platform sources and pays the transaction). */
+export const signPasskeyEntry = passkey.signPasskeyEntry;

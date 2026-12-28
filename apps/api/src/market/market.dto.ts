@@ -81,11 +81,11 @@ export class ActivateOfferingDto {
 }
 
 export class RequestEligibilityDto {
-  @IsString() @Matches(/^G[A-Z2-7]{55}$/) walletAddress!: string;
+  @IsString() @Matches(/^[GC][A-Z2-7]{55}$/) walletAddress!: string;
 }
 
 export class SubscribeDto {
-  @IsString() @Matches(/^G[A-Z2-7]{55}$/) walletAddress!: string;
+  @IsString() @Matches(/^[GC][A-Z2-7]{55}$/) walletAddress!: string;
   @Matches(INTEGER) shares!: string;
   @IsString() @MinLength(8) @MaxLength(80) idempotencyKey!: string;
 }

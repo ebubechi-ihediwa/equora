@@ -9,7 +9,7 @@ import { SettlementService } from './settlement.service.js';
 import { PriceReferenceService } from '../market/price-reference.service.js';
 import { IsOptional, Matches } from 'class-validator';
 
-class WalletQuery { @IsOptional() @Matches(/^G[A-Z2-7]{55}$/) wallet?: string }
+class WalletQuery { @IsOptional() @Matches(/^[GC][A-Z2-7]{55}$/) wallet?: string }
 
 @ApiTags('markets')
 @Controller('markets')

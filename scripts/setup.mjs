@@ -130,6 +130,7 @@ if (existsSync(apiEnvPath) && !flag('force')) {
     env = set(env, 'PLATFORM_SIGNER_SECRET', signerSecret);
     env = set(env, 'CONTRACTS_WASM_DIR', resolve(root, 'contracts/wasm'));
     env = set(env, 'DEPLOYMENTS_FILE', deploymentsFile);
+    env = set(env, 'PASSKEYS_ENABLED', 'true'); // the local signer sponsors passkey wallet fees
   }
   writeFileSync(apiEnvPath, env);
   ok('apps/api/.env written (fresh AUTH_SECRET and demo password generated on this machine)');

@@ -24,6 +24,7 @@ import { StellarModule } from './stellar/stellar.module.js';
 import { TransactionsModule } from './transactions/transactions.module.js';
 import { UsersModule } from './users/users.module.js';
 import { WalletsModule } from './wallets/wallets.module.js';
+import { PasskeyModule } from './passkey/passkey.module.js';
 
 @Module({
   imports: [
@@ -49,7 +50,7 @@ import { WalletsModule } from './wallets/wallets.module.js';
       inject: [AppConfig],
       useFactory: (config: AppConfig) => ({ throttlers: [{ name: 'default', ttl: 60_000, limit: 120 }], skipIf: () => !config.get('RATE_LIMIT_ENABLED') }),
     }),
-    DatabaseModule, AuditModule, StellarModule, AuthModule, UsersModule, WalletsModule,
+    DatabaseModule, AuditModule, StellarModule, AuthModule, UsersModule, WalletsModule, PasskeyModule,
     CompaniesModule, CatalogModule, OfferingsModule, InvestorsModule, TransactionsModule, NotificationsModule, MarketModule, ExchangeModule, HealthModule,
   ],
   providers: [

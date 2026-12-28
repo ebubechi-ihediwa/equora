@@ -7,6 +7,15 @@ export class AssociateWalletDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(40) walletProvider?: string;
 }
 
+export class AssociatePasskeyWalletDto {
+  @ApiProperty({ example: 'CABC…' }) @IsString() @Matches(/^C[A-Z2-7]{55}$/, { message: 'contractId must be a Stellar contract address (C…).' }) publicKey!: string;
+}
+
+export class VerifyPasskeyWalletDto {
+  @ApiProperty() @IsUUID() challengeId!: string;
+  @ApiProperty({ description: 'The authorisation entry (base64 XDR) signed with the passkey.' }) @IsString() @Length(100, 20000) signedEntry!: string;
+}
+
 export class VerifyWalletDto {
   @ApiProperty() @IsUUID() challengeId!: string;
   @ApiProperty({ description: 'Base64 (or hex) Ed25519 signature returned by the wallet signMessage call.' }) @IsString() @Length(64, 200) signature!: string;

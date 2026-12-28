@@ -46,6 +46,7 @@ export class TransactionsService implements OnModuleInit, OnModuleDestroy {
       await this.finish(rec, 'EXPIRED', 'EXPIRED', 'The signing window expired. Start again.');
       throw new ConflictException({ code: 'TRANSACTION_EXPIRED', message: 'The signing window expired. Start again.' });
     }
+    if (rec.preparedXdr?.startsWith('{')) return this.submitPasskey(rec, signedXdr);
     let signed;
     try { signed = this.stellar.parseSigned(signedXdr); } catch { throw new BadRequestException({ code: 'INVALID_XDR', message: 'The signed transaction could not be read.' }); }
     const prepared = this.stellar.parseSigned(rec.preparedXdr!);
@@ -59,6 +60,25 @@ export class TransactionsService implements OnModuleInit, OnModuleDestroy {
       throw new BadRequestException({ code: 'SUBMIT_REJECTED', message: 'The network rejected the transaction.' });
     }
     return this.prisma.blockchainTransaction.update({ where: { id }, data: { status: 'SUBMITTED', transactionHash: sent.hash, submittedAt: new Date() } });
+  }
+
+  /** Passkey wallet: the "signed XDR" is the authorisation entry signed by the passkey. The platform sources and pays the transaction. */
+  private async submitPasskey(rec: BlockchainTransaction, signedEntry: string) {
+    const prep = JSON.parse(rec.preparedXdr!) as { entry: string };
+    if (!this.stellar.verifyPasskeyEntry(prep.entry, signedEntry, rec.walletAddress!)) {
+      throw new ForbiddenException({ code: 'TRANSACTION_MISMATCH', message: 'The signed authorisation does not match the prepared transaction.' });
+    }
+    const sub = await this.prisma.subscription.findFirst({ where: { transactionId: rec.id } });
+    if (!sub) throw new NotFoundException({ code: 'TRANSACTION_NOT_FOUND', message: 'Subscription not found.' });
+    let hash: string;
+    try {
+      hash = await this.stellar.invokeWithEntries(rec.contractId!, 'subscribe', [this.stellar.addr(rec.walletAddress!), this.stellar.i128(sub.quantity)], [signedEntry]);
+    } catch (e) {
+      if ((e as { response?: { code?: string } })?.response?.code === 'PASSKEY_AUTH_REJECTED') throw e;
+      await this.finish(rec, 'FAILED', 'SUBMIT_REJECTED', 'The network rejected the transaction.');
+      throw new BadRequestException({ code: 'SUBMIT_REJECTED', message: 'The network rejected the transaction.' });
+    }
+    return this.prisma.blockchainTransaction.update({ where: { id: rec.id }, data: { status: 'SUBMITTED', transactionHash: hash, submittedAt: new Date() } });
   }
 
   /** Moves a record to its truthful state by consulting the ledger. Safe to call repeatedly. */

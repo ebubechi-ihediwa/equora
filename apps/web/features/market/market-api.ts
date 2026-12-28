@@ -15,7 +15,7 @@ export interface TxDto {
 }
 export interface SubscriptionPrep {
   subscriptionId: string; quantity: string; unitPrice: string; totalAmount: string; status: string;
-  transaction: { id: string; status: string; expiresAt: string | null; xdr: string | null; networkPassphrase: string } | null;
+  transaction: { id: string; status: string; expiresAt: string | null; xdr: string | null; passkey?: { entryXdr: string; validUntil: number } | null; networkPassphrase: string } | null;
 }
 export interface EligibilityDto { id: string; walletAddress: string; eligibilityStatus: string; reason: string | null; onChainSyncedAt: string | null; user?: { email: string; displayName: string } }
 export interface PortfolioDto {

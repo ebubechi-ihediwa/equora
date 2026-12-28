@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { DETAIL_CARD, DETAIL_TITLE } from '@/components/shared/detail';
 import { useWallet } from '@/features/wallet/hooks/use-wallet';
-import { normalizeWalletError, signAuthEntryPreimage } from '@/features/wallet/services/wallet-kit';
+import { normalizeWalletError, signAuthEntryPreimage, signPasskeyEntry } from '@/features/wallet/services/wallet-kit';
 import { dusd, shares, stellarExpert } from '@/features/market/format';
 import { useCancelOrderMutation, useMyOrdersQuery, useMyTradesQuery, usePrepareSettlementMutation, useSignSettlementMutation, type TradeDto } from './trading-api';
 
@@ -41,7 +41,8 @@ function TradeRow({ t }: { t: TradeDto }) {
       const v = await prepare(t.id).unwrap();
       if (!v.signingRequest) { toast.info('Waiting for the counterparty to sign.'); return; }
       if (v.signingRequest.address !== w.address) throw new Error(`Switch your wallet to ${v.signingRequest.address.slice(0, 6)}… to sign this trade.`);
-      const signature = await signAuthEntryPreimage(v.signingRequest.preimageXdr, w.address);
+      const req = v.signingRequest;
+      const signature = req.kind === 'passkey' ? await signPasskeyEntry(req.entryXdr, req.validUntil) : await signAuthEntryPreimage(req.preimageXdr, w.address);
       const done = await signSettlement({ id: t.id, signature }).unwrap();
       toast.info(done.signed.buyer && done.signed.seller ? 'Both parties signed — settlement submitted.' : 'Signed. Waiting for the counterparty.');
     } catch (e) {

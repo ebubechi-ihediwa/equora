@@ -47,7 +47,11 @@ export class SubscriptionsController {
     // Make the on-chain allowlist match the approved decision before the investor signs.
     await this.elig.syncToken(user.id, dto.walletAddress, o.tokenContractId, true);
 
-    const prepared = await this.stellar.prepareForUser(dto.walletAddress, o.offeringContractId, 'subscribe', [this.stellar.addr(dto.walletAddress), this.stellar.i128(shares)]);
+    const subArgs = [this.stellar.addr(dto.walletAddress), this.stellar.i128(shares)];
+    // A passkey smart wallet has no classic account to be the transaction source: the platform sources and pays, the wallet signs its authorisation.
+    const prepared = this.stellar.isContractAccount(dto.walletAddress)
+      ? await this.stellar.preparePartyAuth(o.offeringContractId, 'subscribe', subArgs, [dto.walletAddress]).then((p) => ({ xdr: JSON.stringify({ passkey: true, entry: p.entries[0], validUntil: p.validUntil }) }))
+      : await this.stellar.prepareForUser(dto.walletAddress, o.offeringContractId, 'subscribe', subArgs);
     const sub = await this.prisma.$transaction(async (db) => {
       const tx = await db.blockchainTransaction.create({
         data: {
@@ -66,7 +70,12 @@ export class SubscriptionsController {
   private view(s: { id: string; quantity: bigint; unitPrice: bigint; totalAmount: bigint; status: string }, tx: { id: string; status: string; preparedXdr: string | null; expiresAt: Date | null } | null) {
     return {
       subscriptionId: s.id, quantity: s.quantity, unitPrice: s.unitPrice, totalAmount: s.totalAmount, status: s.status,
-      transaction: tx && { id: tx.id, status: tx.status, expiresAt: tx.expiresAt, xdr: tx.status === 'AWAITING_SIGNATURE' ? tx.preparedXdr : null, networkPassphrase: this.stellar.passphrase },
+      transaction: tx && {
+        id: tx.id, status: tx.status, expiresAt: tx.expiresAt, networkPassphrase: this.stellar.passphrase,
+        ...(tx.preparedXdr?.startsWith('{')
+          ? { xdr: null, passkey: tx.status === 'AWAITING_SIGNATURE' ? { entryXdr: (JSON.parse(tx.preparedXdr) as { entry: string }).entry, validUntil: (JSON.parse(tx.preparedXdr) as { validUntil: number }).validUntil } : null }
+          : { xdr: tx.status === 'AWAITING_SIGNATURE' ? tx.preparedXdr : null }),
+      },
     };
   }
 }

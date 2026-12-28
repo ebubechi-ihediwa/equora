@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { useAccountFunding } from '@/features/wallet/hooks/use-account-funding';
 import { FundAccountNotice } from '@/features/wallet/components/fund-account-notice';
 import { useWallet } from '@/features/wallet/hooks/use-wallet';
-import { signTransactionXdr, normalizeWalletError } from '@/features/wallet/services/wallet-kit';
+import { signPasskeyEntry, signTransactionXdr, normalizeWalletError } from '@/features/wallet/services/wallet-kit';
 import { dusd, shares as fmtShares } from './format';
 import { useMyEligibilityQuery, useRequestEligibilityMutation, useSubmitSignedMutation, useSubscribeMutation, type OfferingDto } from './market-api';
 import { TxTracker } from './tx-tracker';
@@ -43,7 +43,12 @@ export function SubscribeCard({ o }: { o: OfferingDto }) {
       const tx = prep.transaction;
       if (!tx) throw new Error('No transaction returned.');
       setTxId(tx.id);
-      if (tx.status === 'AWAITING_SIGNATURE' && tx.xdr) {
+      if (tx.status === 'AWAITING_SIGNATURE' && tx.passkey) {
+        setPhase('signing');
+        const signedXdr = await signPasskeyEntry(tx.passkey.entryXdr, tx.passkey.validUntil);
+        setPhase('submitting');
+        await submitSigned({ id: tx.id, signedXdr }).unwrap();
+      } else if (tx.status === 'AWAITING_SIGNATURE' && tx.xdr) {
         setPhase('signing');
         const signedXdr = await signTransactionXdr(tx.xdr, w.address);
         setPhase('submitting');

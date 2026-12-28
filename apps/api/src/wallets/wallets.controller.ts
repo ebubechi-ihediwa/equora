@@ -4,7 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import type { AuthUser } from '@equora/shared';
 import { CurrentUser } from '../common/decorators/index.js';
-import { AssociateWalletDto, VerifyWalletDto } from './dto/wallet.dto.js';
+import { AssociatePasskeyWalletDto, AssociateWalletDto, VerifyPasskeyWalletDto, VerifyWalletDto } from './dto/wallet.dto.js';
 import { WalletsService } from './wallets.service.js';
 
 @ApiTags('wallets') @ApiBearerAuth()
@@ -21,6 +21,12 @@ export class WalletsController {
   verify(@CurrentUser() user: AuthUser, @Body() dto: VerifyWalletDto, @Req() req: Request) {
     return this.wallets.verify(user.id, dto, req.ip);
   }
+
+  @Throttle({ default: { limit: 10, ttl: 60_000 } }) @HttpCode(200) @Post('passkey/associate')
+  associatePasskey(@CurrentUser() user: AuthUser, @Body() dto: AssociatePasskeyWalletDto) { return this.wallets.associatePasskey(user.id, dto); }
+
+  @Throttle({ default: { limit: 10, ttl: 60_000 } }) @HttpCode(200) @Post('passkey/verify')
+  verifyPasskey(@CurrentUser() user: AuthUser, @Body() dto: VerifyPasskeyWalletDto, @Req() req: Request) { return this.wallets.verifyPasskey(user.id, dto, req.ip); }
 
   @Get() list(@CurrentUser() user: AuthUser) { return this.wallets.list(user.id); }
 

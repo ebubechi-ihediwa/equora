@@ -5,11 +5,11 @@ export class CreateOrderDto {
   @IsIn(['BUY', 'SELL']) side!: 'BUY' | 'SELL';
   @Matches(/^[1-9]\d{0,9}$/) quantity!: string;
   @Matches(/^\d{1,9}(\.\d{1,7})?$/) limitPrice!: string;
-  @Matches(/^G[A-Z2-7]{55}$/) walletAddress!: string;
+  @Matches(/^[GC][A-Z2-7]{55}$/) walletAddress!: string;
   @IsString() @MinLength(8) @MaxLength(80) idempotencyKey!: string;
 }
 
 export class SignatureDto {
-  /** Base64 Ed25519 signature returned by the wallet's signAuthEntry. */
-  @IsString() @MinLength(80) @MaxLength(200) signature!: string;
+  /** Base64 Ed25519 signature from the wallet's signAuthEntry, or the whole signed authorisation entry (base64 XDR) for a passkey wallet. */
+  @IsString() @MinLength(80) @MaxLength(20000) signature!: string;
 }
