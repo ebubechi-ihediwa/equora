@@ -58,9 +58,11 @@ const freePort = async (start, avoid = []) => {
 const envKept = existsSync(apiEnvPath) && !flag('force');
 let webPort = 3000; let apiPort = 4010;
 if (envKept) {
-  apiPort = Number(readFileSync(apiEnvPath, 'utf8').match(/^PORT=(\d+)/m)?.[1] ?? 4010);
+  const prev = readFileSync(apiEnvPath, 'utf8');
+  apiPort = Number(prev.match(/^PORT=(\d+)/m)?.[1] ?? 4010);
+  webPort = Number(prev.match(/^CORS_ORIGINS=https?:\/\/localhost:(\d+)/m)?.[1] ?? 3000);
   const taken = [];
-  for (const [p, who] of [[3000, 'web app'], [apiPort, 'API']]) if (await isBusy(p)) taken.push([p, who]);
+  for (const [p, who] of [[webPort, 'web app'], [apiPort, 'API']]) if (await isBusy(p)) taken.push([p, who]);
   if (taken.length && !flag('no-start')) {
     die(taken.map(([p, who]) => `Port ${p} (the ${who}) is already in use.`).join('\n  ') +
       '\n  Stop whatever is using it, or run  pnpm quickstart --force  to let the wizard pick free ports (your env files are backed up).');
@@ -197,7 +199,9 @@ for (const [r, e] of accounts) say(`    ${r.padEnd(24)} ${e.padEnd(30)} ${demoPa
 say(`\n  App   http://localhost:${webPort}\n  API   http://localhost:${apiPort}/api/docs`);
 say(signerSecret ? '\n  Chain mode is on: the faucet, eligibility sync and wallet-signed trades use contracts only you control.\n' : '\n  Chain mode is off: for wallet-signed steps use the live demo: https://equora-puce-six.vercel.app\n');
 
-if (flag('no-start')) { say(webPort === 3000 && apiPort === 4010 ? '  Start it any time with: pnpm dev\n' : `  Ports differ from the defaults, so start it by re-running pnpm quickstart (it keeps your env files), or use pnpm dev after freeing ports 3000 and 4010.\n`); process.exit(0); }
+if (flag('no-start')) { say(webPort === 3000 && apiPort === 4010
+    ? '  Start it any time with: pnpm dev\n'
+    : `  Ports 3000 and 4010 were busy, so this setup uses ${webPort} (web) and ${apiPort} (API).\n  Start it any time with: pnpm quickstart   (it keeps your settings and reuses these ports)\n`); process.exit(0); }
 say('  Starting Equora (Ctrl+C to stop)...\n');
 if (webPort === 3000 && apiPort === 4010) {
   const dev = spawn('pnpm', ['dev'], { cwd: root, shell, stdio: 'inherit' });
