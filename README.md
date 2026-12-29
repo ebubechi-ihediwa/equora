@@ -28,7 +28,7 @@ Own a piece of what comes next. Companies issue tokenised equity in a **primary 
 
 | | |
 |---|---|
-| **Web app** | https://equora-puce-six.vercel.app |
+| **Web app** | https://equora-fi.vercel.app |
 | **API** | https://api-production-6788e416.up.railway.app/api/v1 (health: `/health/ready`) |
 | **Network** | Stellar **Testnet**. Every contract is listed under [Contracts on Stellar Testnet](#contracts-on-stellar-testnet) |
 
@@ -176,7 +176,7 @@ There are two ways to see Equora. Pick one.
 
 ### Option A: use the live demo
 
-Open https://equora-puce-six.vercel.app and follow the [walkthrough](#walkthrough). For on-chain steps install a Stellar wallet (Freighter, xBull or LOBSTR) and switch it to **Testnet**.
+Open https://equora-fi.vercel.app and follow the [walkthrough](#walkthrough). For on-chain steps install a Stellar wallet (Freighter, xBull or LOBSTR) and switch it to **Testnet**.
 
 ### Option B: run it locally with one command
 

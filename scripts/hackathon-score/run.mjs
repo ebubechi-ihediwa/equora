@@ -18,7 +18,7 @@ import { NAMES, QUESTIONS, WEIGHTS, WINDOW } from './rubric.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = new Set(process.argv.slice(2));
-const WEB = process.env.WEB_URL ?? 'https://equora-puce-six.vercel.app';
+const WEB = process.env.WEB_URL ?? 'https://equora-fi.vercel.app';
 const API = (process.env.API_URL ?? 'https://api-production-6788e416.up.railway.app/api/v1').replace(/\/$/, '');
 const REPO = process.env.GITHUB_REPO ?? 'ebubechi-ihediwa/equora';
 
