@@ -71,7 +71,7 @@ export function Discover() {
           {!companies?.items.length ? <p className="py-4 text-body-sm text-fg-tertiary">{companies ? 'No companies match.' : 'Loading…'}</p> : (
             <ul className="divide-y divide-border">{companies.items.slice(0, 6).map((c) => (
               <li key={c.id}><Link href={`/companies/${c.slug}`} className="-mx-2 block rounded-card px-2 transition-colors hover:bg-surface-raised/50">
-                <AssetRow logo={<LogoTile size="sm" name={c.name} src={c.logoUrl} />} name={c.name} sub={`${c.sector} · ${c.stage}`} value={c.valuation ? formatDisplay(BigInt(c.valuation), PAYMENT_DECIMALS, 0) : '—'} valueSub="Valuation (DUSD)" />
+                <AssetRow logo={<LogoTile size="sm" name={c.name} src={c.logoUrl} />} name={c.name} sub={`${c.sector} · ${c.stage}`} value={c.assetClass === 'PROJECT' ? 'Supporter tokens' : c.valuation ? formatDisplay(BigInt(c.valuation), PAYMENT_DECIMALS, 0) : '—'} valueSub={c.assetClass === 'PROJECT' ? 'Backed with' : 'Valuation (DUSD)'} />
               </Link></li>
             ))}</ul>
           )}

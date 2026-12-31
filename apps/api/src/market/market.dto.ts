@@ -13,7 +13,9 @@ export class CreateCompanyDto {
   @IsOptional() @IsString() @MaxLength(60) ecosystem?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1900) @Max(2100) foundedYear?: number;
   @IsOptional() @Matches(DECIMAL) valuation?: string;
-  @IsOptional() @IsIn(['EQUITY', 'COMMODITY']) assetClass?: 'EQUITY' | 'COMMODITY';
+  @IsOptional() @IsIn(['EQUITY', 'COMMODITY', 'PROJECT']) assetClass?: 'EQUITY' | 'COMMODITY' | 'PROJECT';
+  /** Projects only. Stellar account (G...) that receives subscription money. */
+  @IsOptional() @Matches(/^G[A-Z2-7]{55}$/, { message: 'payoutAddress must be a Stellar public key starting with G' }) payoutAddress?: string;
   @IsOptional() @Matches(/^https:\/\/\S{3,300}$/, { message: 'logoUrl must be an https URL' }) logoUrl?: string;
   /** CompanyProfile (team, rounds, metrics, milestones…). Sanitised server-side. */
   @IsOptional() @IsObject() profile?: Record<string, unknown>;
@@ -28,7 +30,9 @@ export class UpdateCompanyDto {
   @IsOptional() @IsString() @MaxLength(60) ecosystem?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1900) @Max(2100) foundedYear?: number;
   @IsOptional() @Matches(DECIMAL) valuation?: string;
-  @IsOptional() @IsIn(['EQUITY', 'COMMODITY']) assetClass?: 'EQUITY' | 'COMMODITY';
+  @IsOptional() @IsIn(['EQUITY', 'COMMODITY', 'PROJECT']) assetClass?: 'EQUITY' | 'COMMODITY' | 'PROJECT';
+  /** Projects only. Stellar account (G...) that receives subscription money. */
+  @IsOptional() @Matches(/^G[A-Z2-7]{55}$/, { message: 'payoutAddress must be a Stellar public key starting with G' }) payoutAddress?: string;
   @IsOptional() @Matches(/^https:\/\/\S{3,300}$/, { message: 'logoUrl must be an https URL' }) logoUrl?: string;
   @IsOptional() @IsObject() profile?: Record<string, unknown>;
 }
@@ -38,7 +42,7 @@ export class UpdateOfferingDto {
   @IsOptional() @Matches(/^[A-Z]{2,6}$/, { message: 'ticker must be 2-6 uppercase letters' }) ticker?: string;
   @IsOptional() @Matches(INTEGER) totalShares?: string;
   @IsOptional() @Matches(DECIMAL) pricePerShare?: string;
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(10000) equityBps?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(10000) equityBps?: number;
   @IsOptional() @Matches(INTEGER) minimumSubscription?: string;
   @IsOptional() @Matches(INTEGER) maximumSubscription?: string;
   @IsOptional() @IsDateString() startDate?: string;
@@ -57,7 +61,7 @@ export class CreateOfferingDto {
   @Matches(/^[A-Z]{2,6}$/, { message: 'ticker must be 2-6 uppercase letters' }) ticker!: string;
   @Matches(INTEGER) totalShares!: string;
   @Matches(DECIMAL) pricePerShare!: string;
-  @Type(() => Number) @IsInt() @Min(1) @Max(10000) equityBps!: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(10000) equityBps?: number;
   @IsOptional() @Matches(INTEGER) minimumSubscription?: string;
   @IsOptional() @Matches(INTEGER) maximumSubscription?: string;
   @IsDateString() startDate!: string;

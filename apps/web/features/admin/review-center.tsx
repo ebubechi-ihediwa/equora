@@ -34,8 +34,10 @@ function CompanyDetails({ c }: { c: CompanyDto }) {
     <div className="space-y-3 text-body-sm">
       <p className="text-fg-secondary">{c.description}</p>
       <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
-        {([['Sector', c.sector], ['Stage', c.stage], ['Asset', c.assetClass ?? 'EQUITY'], ['Founded', c.foundedYear ? String(c.foundedYear) : '—'], ['Valuation', c.valuation ? dusd(c.valuation, 0) : 'Undisclosed'], ['HQ', p?.headquarters ?? '—']] as const).map(([k, v]) => <div key={k} className="flex justify-between gap-3 border-b border-border py-1"><dt className="text-fg-muted">{k}</dt><dd>{v}</dd></div>)}
+        {([['Sector', c.sector], ['Stage', c.stage], ['Asset', c.assetClass ?? 'EQUITY'], ...(c.assetClass === 'PROJECT' ? [['Payout account', c.payoutAddress ?? 'MISSING'], ['Repository', p?.repoUrl ?? 'MISSING'], ['Licence', p?.license ?? '—']] as [string, string][] : []), ['Founded', c.foundedYear ? String(c.foundedYear) : '—'], ['Valuation', c.valuation ? dusd(c.valuation, 0) : 'Undisclosed'], ['HQ', p?.headquarters ?? '—']] as const).map(([k, v]) => <div key={k} className="flex justify-between gap-3 border-b border-border py-1"><dt className="shrink-0 text-fg-muted">{k}</dt><dd className="min-w-0 break-all text-right">{v}</dd></div>)}
       </dl>
+      {c.assetClass === 'PROJECT' && <p className="rounded-md border border-warning/40 p-2 text-label text-warning">Project review: confirm the maintainers control this repository and own the payout account, and that the token statement does not promise ownership or returns. The payout account cannot change after approval.</p>}
+      {p?.tokenPromise && <div><p className="mb-1 text-label font-medium text-fg-muted">Supporter token statement</p><p>{p.tokenPromise}</p></div>}
       {c.website && <a href={c.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-brand underline">{c.website}<ExternalLink className="size-3" aria-hidden /></a>}
       {p?.founders?.length ? <div><p className="mb-1 text-label font-medium text-fg-muted">Team</p><ul className="space-y-1">{p.founders.map((f) => <li key={f.name}><b>{f.name}</b>, {f.role}{f.bio ? ` — ${f.bio}` : ''}</li>)}</ul></div> : <p className="text-label text-warning">No team listed.</p>}
       {p?.metrics?.length ? <div><p className="mb-1 text-label font-medium text-fg-muted">Metrics</p><p>{p.metrics.map((m) => `${m.label}: ${m.value}`).join(' · ')}</p></div> : null}
@@ -45,10 +47,11 @@ function CompanyDetails({ c }: { c: CompanyDto }) {
 }
 
 function OfferingDetails({ o }: { o: OfferingDto }) {
-  const target = BigInt(o.offeringTarget); const val = o.equityBps ? (target * 10_000n) / BigInt(o.equityBps) : null;
+  const isProject = o.company.assetClass === 'PROJECT';
+  const target = BigInt(o.offeringTarget); const val = !isProject && o.equityBps ? (target * 10_000n) / BigInt(o.equityBps) : null;
   return (
     <dl className="grid gap-x-6 gap-y-1 text-body-sm sm:grid-cols-2">
-      {([['Company', `${o.company.name} (${o.company.status})`], ['Ticker', o.ticker], ['Shares', shares(o.totalShares)], ['Price', dusd(o.pricePerShare)], ['Raise target', dusd(o.offeringTarget, 0)], ['Equity offered', pct(o.equityBps)], ['Implied valuation', val ? dusd(val, 0) : '—'],
+      {([['Company', `${o.company.name} (${o.company.status})`], ['Ticker', o.ticker], ['Shares', shares(o.totalShares)], ['Price', dusd(o.pricePerShare)], ['Raise target', dusd(o.offeringTarget, 0)], ...(isProject ? [['Offered as', 'Supporter tokens (not equity)']] as [string, string][] : [['Equity offered', pct(o.equityBps)], ['Implied valuation', val ? dusd(val, 0) : '—']] as [string, string][]),
         ['Per investor', `${shares(o.minimumSubscription ?? '1')} – ${shares(o.maximumSubscription ?? o.totalShares)}`], ['Window', `${date(o.startDate)} → ${date(o.endDate)}`], ['Eligibility', o.eligibilityNotes ?? 'Standard']] as const).map(([k, v]) => <div key={k} className="flex justify-between gap-3 border-b border-border py-1"><dt className="text-fg-muted">{k}</dt><dd className="num text-right">{v}</dd></div>)}
     </dl>
   );

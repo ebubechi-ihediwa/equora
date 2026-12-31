@@ -1,4 +1,5 @@
 'use client';
+import { assetWords } from '@equora/shared';
 import { Download, Megaphone, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -96,7 +97,7 @@ export function OfferingDetail({ id }: { id: string }) {
             <Stat label="Raised" value={d ? dusd(d.raised, 0) : '—'} hint={`of ${dusd(o.offeringTarget, 0)} target`} />
             <Stat label="Shares sold" value={d ? shares(d.sold) : '—'} hint={`${shares(o.availableShares)} still available`} />
             <Stat label="Investors" value={String(d?.investors ?? 0)} hint={`${d?.holders ?? 0} holders on-chain`} />
-            <Stat label="Price" value={dusd(o.pricePerShare)} hint={`${pct(o.equityBps)} of company offered`} />
+            <Stat label="Price" value={dusd(o.pricePerShare)} hint={assetWords(o.company.assetClass).showEquityPct ? `${pct(o.equityBps)} of company offered` : 'Supporter tokens, not equity'} />
           </div>
           {live && <Card><CardTitle>Subscription progress</CardTitle><Progress value={p} label={`${p}% subscribed`} /><p className="text-label text-fg-muted">{p}% subscribed{d?.pendingSubscriptions ? ` · ${d.pendingSubscriptions} pending confirmation` : ''}</p></Card>}
           {d && d.market.lastPrice !== null || (d && d.market.openOrders > 0) ? (

@@ -22,6 +22,10 @@ const STEPS: WizardStep[] = [
   { id: 'schedule', title: 'Schedule', summary: 'When investors can subscribe, and who may.', coach: ['Most raises run 30 to 90 days. A deadline creates urgency.', 'The opening date is a target: an admin opens the offering after contracts are deployed and verified.', 'Investors must pass eligibility review before subscribing. Use the notes to tell them what you expect.'] },
   { id: 'review', title: 'Review', summary: 'Confirm the numbers, then save or send for review.', coach: ['Terms cannot be edited after you submit, so check them now.', 'You can save a draft and come back any time.', 'After approval an admin deploys the Testnet contracts and opens the offering.'] },
 ];
+const PROJECT_COACH: Record<string, Pick<WizardStep, 'summary' | 'coach'>> = {
+  identity: { summary: 'Which project, and what to call the round.', coach: ['The ticker is how supporters find and trade your tokens. It must be unique and cannot change after approval.', 'Name the round plainly: “Supporter round”, “Launch round”.', 'Only approved projects can create offerings.'] },
+  terms: { summary: 'How many supporter tokens, and at what price.', coach: ['Price × tokens is the most you can raise. The preview works it out as you type.', 'Supporter tokens are not equity, so there is no ownership percentage to state.', 'Set a minimum so tiny orders don’t clog the book, and a maximum so no one supporter takes everything.'] },
+};
 const msg = (e: unknown) => (e as { data?: { message?: string }; message?: string })?.data?.message ?? (e as { message?: string })?.message ?? 'Something went wrong.';
 
 export function formFromOffering(o: OfferingDto): OfferingForm {
@@ -32,7 +36,7 @@ export function formFromOffering(o: OfferingDto): OfferingForm {
   };
 }
 
-function Summary({ f, company }: { f: OfferingForm; company?: string }) {
+function Summary({ f, company, project }: { f: OfferingForm; company?: string; project?: boolean }) {
   const m = offeringMath(f);
   const days = f.startDate && f.endDate ? Math.round((+new Date(f.endDate) - +new Date(f.startDate)) / 86_400_000) : null;
   return (
@@ -40,12 +44,12 @@ function Summary({ f, company }: { f: OfferingForm; company?: string }) {
       <span className="text-label text-fg-muted">Offering preview</span>
       <div><CardTitle>{f.ticker || 'TICKER'} <span className="font-normal text-fg-muted">· {f.name || 'Offering name'}</span></CardTitle><p className="text-label text-fg-muted">{company ?? 'Choose a company'}</p></div>
       <dl className="grid grid-cols-2 gap-2 text-body-sm">
-        <div className="rounded-md bg-surface-raised p-2"><dt className="text-label text-fg-muted">Price / share</dt><dd className="num font-semibold">{m ? dusd(m.price) : '—'}</dd></div>
-        <div className="rounded-md bg-surface-raised p-2"><dt className="text-label text-fg-muted">Shares</dt><dd className="num font-semibold">{m ? shares(m.shares) : '—'}</dd></div>
+        <div className="rounded-md bg-surface-raised p-2"><dt className="text-label text-fg-muted">{project ? 'Price / token' : 'Price / share'}</dt><dd className="num font-semibold">{m ? dusd(m.price) : '—'}</dd></div>
+        <div className="rounded-md bg-surface-raised p-2"><dt className="text-label text-fg-muted">{project ? 'Tokens' : 'Shares'}</dt><dd className="num font-semibold">{m ? shares(m.shares) : '—'}</dd></div>
         <div className="rounded-md bg-surface-raised p-2"><dt className="text-label text-fg-muted">Raise up to</dt><dd className="num font-semibold">{m ? dusd(m.target, 0) : '—'}</dd></div>
-        <div className="rounded-md bg-surface-raised p-2"><dt className="text-label text-fg-muted">Implied valuation</dt><dd className="num font-semibold">{m?.impliedValuation ? dusd(m.impliedValuation, 0) : '—'}</dd></div>
+        {!project && <div className="rounded-md bg-surface-raised p-2"><dt className="text-label text-fg-muted">Implied valuation</dt><dd className="num font-semibold">{m?.impliedValuation ? dusd(m.impliedValuation, 0) : '—'}</dd></div>}
       </dl>
-      {m?.bps && <p className="text-label text-fg-muted">Offers {(m.bps / 100).toString()}% of the company.</p>}
+      {!project && m?.bps && <p className="text-label text-fg-muted">Offers {(m.bps / 100).toString()}% of the company.</p>}
       {days !== null && days > 0 && <p className="text-label text-fg-muted">Runs {days} days, {date(f.startDate)} to {date(f.endDate)}.</p>}
     </Card>
   );
@@ -65,15 +69,17 @@ export function OfferingWizard({ existing, companyId }: { existing?: OfferingDto
   const set = <K extends keyof OfferingForm>(k: K, v: OfferingForm[K]) => { setForm((f) => ({ ...f, [k]: v })); setErrors((e) => { if (!e[k]) return e; const { [k]: _, ...rest } = e; return rest; }); };
   const last = step === STEPS.length - 1;
   const company = companies?.find((c) => c.id === form.companyId)?.name;
+  const project = companies?.find((c) => c.id === form.companyId)?.assetClass === 'PROJECT';
+  const cur: WizardStep = { ...STEPS[step]!, ...(project ? PROJECT_COACH[STEPS[step]!.id] : {}) };
 
   async function save(): Promise<string> {
-    const { companyId: _c, ...rest } = offeringPayload(form);
+    const { companyId: _c, ...rest } = offeringPayload(form, project);
     if (id) { await updateOffering({ id, body: rest }).unwrap(); return id; }
-    const o = await createOffering(offeringPayload(form)).unwrap(); setId(o.id); return o.id;
+    const o = await createOffering(offeringPayload(form, project)).unwrap(); setId(o.id); return o.id;
   }
 
   async function next() {
-    const e = validateOfferingStep(step, form); setErrors(e); setServerErr(null);
+    const e = validateOfferingStep(step, form, project); setErrors(e); setServerErr(null);
     if (Object.keys(e).length) { document.getElementById(`o-${Object.keys(e)[0]}`)?.focus(); return; }
     setBusy(true);
     try { if (step >= 1) await save(); setStep(step + 1); setReached((r) => Math.max(r, step + 1)); }
@@ -81,7 +87,7 @@ export function OfferingWizard({ existing, companyId }: { existing?: OfferingDto
   }
 
   async function finish(submit: boolean) {
-    for (let s = 0; s < 3; s++) { const e = validateOfferingStep(s, form); if (Object.keys(e).length) { setStep(s); setErrors(e); toast.error('Fix the highlighted fields first.'); return; } }
+    for (let s = 0; s < 3; s++) { const e = validateOfferingStep(s, form, project); if (Object.keys(e).length) { setStep(s); setErrors(e); toast.error('Fix the highlighted fields first.'); return; } }
     setBusy(true); setServerErr(null);
     try {
       const oid = await save();
@@ -99,7 +105,7 @@ export function OfferingWizard({ existing, companyId }: { existing?: OfferingDto
       <Stepper steps={STEPS} index={step} reached={reached} onGo={(i) => { setStep(i); setErrors({}); }} />
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
         <Card data-tour="wiz-form" className="gap-5">
-          <div><CardTitle>{STEPS[step]!.title}</CardTitle><p className="text-body-sm text-fg-tertiary">{STEPS[step]!.summary}</p></div>
+          <div><CardTitle>{cur.title}</CardTitle><p className="text-body-sm text-fg-tertiary">{cur.summary}</p></div>
 
           {step === 0 && (
             <div className="grid gap-4 sm:grid-cols-2">
@@ -114,10 +120,10 @@ export function OfferingWizard({ existing, companyId }: { existing?: OfferingDto
 
           {step === 1 && (
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field id="o-totalShares" label="Total shares *" error={errors.totalShares}><Input id="o-totalShares" inputMode="numeric" value={form.totalShares} onChange={(e) => set('totalShares', e.target.value.replace(/[^\d]/g, ''))} invalid={!!errors.totalShares} placeholder="100000" className="num" /></Field>
-              <Field id="o-pricePerShare" label="Price per share *" error={errors.pricePerShare}><UnitInput id="o-pricePerShare" unit="DUSD" value={form.pricePerShare} onChange={(e) => set('pricePerShare', e.target.value)} invalid={!!errors.pricePerShare} placeholder="25.00" /></Field>
-              <Field id="o-equityPct" label="Equity offered *" error={errors.equityPct} hint="Share of the company these shares represent."><UnitInput id="o-equityPct" unit="%" value={form.equityPct} onChange={(e) => set('equityPct', e.target.value)} invalid={!!errors.equityPct} placeholder="10" /></Field>
-              <div className="rounded-md border border-border bg-surface-raised p-3 text-body-sm"><p className="text-label text-fg-muted">You could raise up to</p><p className="num text-heading-s font-semibold">{m ? dusd(m.target, 0) : '—'}</p>{m?.impliedValuation && <p className="text-label text-fg-muted">Implied valuation {dusd(m.impliedValuation, 0)}</p>}</div>
+              <Field id="o-totalShares" label={project ? 'Total supporter tokens *' : 'Total shares *'} error={errors.totalShares}><Input id="o-totalShares" inputMode="numeric" value={form.totalShares} onChange={(e) => set('totalShares', e.target.value.replace(/[^\d]/g, ''))} invalid={!!errors.totalShares} placeholder="100000" className="num" /></Field>
+              <Field id="o-pricePerShare" label={project ? 'Price per token *' : 'Price per share *'} error={errors.pricePerShare}><UnitInput id="o-pricePerShare" unit="DUSD" value={form.pricePerShare} onChange={(e) => set('pricePerShare', e.target.value)} invalid={!!errors.pricePerShare} placeholder="25.00" /></Field>
+              {project ? <p className="rounded-md border border-border bg-surface-raised p-3 text-body-sm text-fg-tertiary">Supporter tokens are not equity. They give no ownership of the project, so there is no percentage to state.</p> : <Field id="o-equityPct" label="Equity offered *" error={errors.equityPct} hint="Share of the company these shares represent."><UnitInput id="o-equityPct" unit="%" value={form.equityPct} onChange={(e) => set('equityPct', e.target.value)} invalid={!!errors.equityPct} placeholder="10" /></Field>}
+              <div className="rounded-md border border-border bg-surface-raised p-3 text-body-sm"><p className="text-label text-fg-muted">You could raise up to</p><p className="num text-heading-s font-semibold">{m ? dusd(m.target, 0) : '—'}</p>{!project && m?.impliedValuation && <p className="text-label text-fg-muted">Implied valuation {dusd(m.impliedValuation, 0)}</p>}</div>
               <Field id="o-minimumSubscription" label="Minimum per investor (shares)" error={errors.minimumSubscription} hint="Optional. Defaults to 1."><Input id="o-minimumSubscription" inputMode="numeric" value={form.minimumSubscription} onChange={(e) => set('minimumSubscription', e.target.value.replace(/[^\d]/g, ''))} invalid={!!errors.minimumSubscription} className="num" /></Field>
               <Field id="o-maximumSubscription" label="Maximum per investor (shares)" error={errors.maximumSubscription} hint="Optional. Defaults to all shares."><Input id="o-maximumSubscription" inputMode="numeric" value={form.maximumSubscription} onChange={(e) => set('maximumSubscription', e.target.value.replace(/[^\d]/g, ''))} invalid={!!errors.maximumSubscription} className="num" /></Field>
             </div>
@@ -137,7 +143,7 @@ export function OfferingWizard({ existing, companyId }: { existing?: OfferingDto
           {last && (
             <div className="space-y-4">
               <dl className="grid gap-x-6 gap-y-2 text-body-sm sm:grid-cols-2">
-                {([['Company', company ?? '—'], ['Offering', `${form.ticker} · ${form.name}`], ['Shares', m ? shares(m.shares) : '—'], ['Price', m ? dusd(m.price) : '—'], ['Raise up to', m ? dusd(m.target, 0) : '—'], ['Equity offered', m?.bps ? `${m.bps / 100}%` : '—'],
+                {([['Company', company ?? '—'], ['Offering', `${form.ticker} · ${form.name}`], ['Shares', m ? shares(m.shares) : '—'], ['Price', m ? dusd(m.price) : '—'], ['Raise up to', m ? dusd(m.target, 0) : '—'], ...(project ? [] : [['Equity offered', m?.bps ? `${m.bps / 100}%` : '—'] as [string, string]]),
                   ['Per investor', `${form.minimumSubscription || '1'} – ${form.maximumSubscription || 'all'} shares`], ['Window', `${date(form.startDate)} → ${date(form.endDate)}`]] as const).map(([k, v]) => <div key={k} className="flex justify-between gap-3 border-b border-border py-1.5"><dt className="text-fg-muted">{k}</dt><dd className="num text-right font-medium">{v}</dd></div>)}
               </dl>
               <ol className="space-y-2 rounded-md bg-surface-raised p-3 text-body-sm">
@@ -154,7 +160,7 @@ export function OfferingWizard({ existing, companyId }: { existing?: OfferingDto
             nextLabel={last ? 'Submit for review' : 'Continue'} onTour={() => void tour()}
             extra={last ? <Button type="button" variant="secondary" disabled={busy} onClick={() => void finish(false)}>Save draft</Button> : <Button type="button" variant="ghost" asChild><Link href="/issuer/offerings">Cancel</Link></Button>} />
         </Card>
-        <div className="space-y-4"><CoachPanel step={STEPS[step]!} index={step} total={STEPS.length} /><Summary f={form} company={company} /></div>
+        <div className="space-y-4"><CoachPanel step={cur} index={step} total={STEPS.length} /><Summary f={form} company={company} project={project} /></div>
       </div>
     </div>
   );

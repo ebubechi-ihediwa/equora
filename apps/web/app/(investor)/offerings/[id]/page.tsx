@@ -27,7 +27,7 @@ export default function OfferingPage() {
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-3">
             <Stat label={w.priceLabel.replace(' / ', ' per ')} value={dusd(o.pricePerShare)} />
-            <Stat label={w.offered} value={pct(o.equityBps)} />
+            <Stat label={w.offered} value={w.showEquityPct ? pct(o.equityBps) : `${shares(o.totalShares)} tokens`} />
             <Stat label="Raise target" value={dusd(o.offeringTarget, 0)} />
           </div>
           <Card>

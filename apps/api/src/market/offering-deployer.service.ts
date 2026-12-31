@@ -34,7 +34,7 @@ export class OfferingDeployerService {
 
   /** Verifies on-chain config against the reviewed terms, then opens the offering. Chain is authoritative. */
   async activate(id: string, ids: { tokenContractId: string; offeringContractId: string }, actorId: string | null) {
-    const o = await this.prisma.equityOffering.findUnique({ where: { id } });
+    const o = await this.prisma.equityOffering.findUnique({ where: { id }, include: { company: true } });
     if (!o) throw new NotFoundException({ code: 'OFFERING_NOT_FOUND', message: 'Offering not found.' });
     if (o.status !== 'APPROVED') throw new BadRequestException({ code: 'INVALID_STATE', message: 'Only an approved offering can be activated.' });
     const cfg = await this.stellar.read<Record<string, unknown>>(ids.offeringContractId, 'config');
@@ -43,12 +43,20 @@ export class OfferingDeployerService {
     if (cfg.payment_token !== this.stellar.paymentAssetId) mismatches.push('payment asset');
     if (BigInt(cfg.price_per_share as bigint) !== o.pricePerShare) mismatches.push('price per share');
     if (BigInt(cfg.total_shares as bigint) !== o.totalShares) mismatches.push('total shares');
+    // Projects must pay out to the wallet the reviewer saw. Other listings are not constrained here.
+    const expectedTreasury = o.company.assetClass === 'PROJECT' ? o.company.payoutAddress : null;
+    if (expectedTreasury && cfg.treasury !== expectedTreasury) mismatches.push('payout treasury');
     if (mismatches.length) throw new BadRequestException({ code: 'CONTRACT_MISMATCH', message: `On-chain offering does not match the reviewed terms: ${mismatches.join(', ')}.` });
     if (!Boolean(await this.stellar.read<boolean>(ids.offeringContractId, 'is_open'))) throw new BadRequestException({ code: 'CONTRACT_NOT_OPEN', message: 'The offering contract has not been opened on-chain.' });
     const remaining = BigInt(await this.stellar.read<bigint>(ids.offeringContractId, 'remaining'));
     const r = await this.prisma.equityOffering.update({ where: { id }, data: { status: 'OPEN', tokenContractId: ids.tokenContractId, offeringContractId: ids.offeringContractId, availableShares: remaining } });
     await this.audit.record({ actorId, action: 'offering.activate', entityType: 'offering', entityId: id, metadata: { ...ids, auto: actorId === null } });
     return r;
+  }
+
+  /** The account that receives subscription money: a project's own payout wallet, else the platform treasury. */
+  private treasuryFor(c: { assetClass: string; payoutAddress: string | null }): string | null {
+    return c.assetClass === 'PROJECT' ? c.payoutAddress : this.stellar.platformAddress;
   }
 
   private wasm(name: string): Buffer {
@@ -90,7 +98,7 @@ export class OfferingDeployerService {
       const offering = await this.create('offering');
       const cfg = xdr.ScVal.scvMap([
         ['admin', s.addr(admin)], ['equity_token', s.addr(token)], ['max_shares_per_investor', s.i128(o.maximumSubscription ?? o.totalShares)], ['min_shares', s.i128(o.minimumSubscription ?? 1n)],
-        ['payment_token', s.addr(s.paymentAssetId!)], ['price_per_share', s.i128(o.pricePerShare)], ['total_shares', s.i128(o.totalShares)], ['treasury', s.addr(admin)],
+        ['payment_token', s.addr(s.paymentAssetId!)], ['price_per_share', s.i128(o.pricePerShare)], ['total_shares', s.i128(o.totalShares)], ['treasury', s.addr(this.treasuryFor(o.company) ?? admin)],
       ].map(([k, v]) => new xdr.ScMapEntry({ key: this.sym(k as string), val: v as xdr.ScVal })));
       await s.platformInvoke(offering, 'initialize', [cfg]);
       await s.platformInvoke(token, 'set_minter', [s.addr(offering), s.bool(true)]);

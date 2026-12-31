@@ -46,33 +46,41 @@ export interface WalletDto {
   createdAt: string;
 }
 
-export const ASSET_CLASSES = ['EQUITY', 'COMMODITY'] as const;
+export const ASSET_CLASSES = ['EQUITY', 'COMMODITY', 'PROJECT'] as const;
 export type AssetClass = (typeof ASSET_CLASSES)[number];
 
 /** The words used for a listed token. Equity says company, shares and valuation; a commodity token says asset, tokens and total value. */
 export interface AssetWords {
   entity: string; entities: string; unit: string; units: string; priceLabel: string; offered: string; offerings: string; tokenKind: string;
   valuation: string; showStage: boolean; showFounded: boolean; aboutFacts: string; demoNote: string;
+  /** Whether the offering states a percentage of the entity on offer. Supporter tokens give no ownership, so they say none. */
+  showEquityPct: boolean;
 }
 const WORDS: Record<AssetClass, AssetWords> = {
   EQUITY: {
     entity: 'Company', entities: 'Companies', unit: 'share', units: 'shares', priceLabel: 'Price / share', offered: 'Equity offered', offerings: 'Equity offerings', tokenKind: 'Equity token',
-    valuation: 'Valuation', showStage: true, showFounded: true, aboutFacts: 'Company facts', demoNote: 'Companies are fictional and tokens have no monetary value.',
+    valuation: 'Valuation', showStage: true, showFounded: true, aboutFacts: 'Company facts', demoNote: 'Companies are fictional and tokens have no monetary value.', showEquityPct: true,
   },
   COMMODITY: {
     entity: 'Asset', entities: 'Assets', unit: 'token', units: 'tokens', priceLabel: 'Price / token', offered: 'Supply offered', offerings: 'Token offerings', tokenKind: 'Commodity token',
-    valuation: 'Total value', showStage: false, showFounded: false, aboutFacts: 'Asset facts', demoNote: 'This asset is a demo and the token has no monetary value.',
+    valuation: 'Total value', showStage: false, showFounded: false, aboutFacts: 'Asset facts', demoNote: 'This asset is a demo and the token has no monetary value.', showEquityPct: true,
+  },
+  PROJECT: {
+    entity: 'Project', entities: 'Projects', unit: 'token', units: 'tokens', priceLabel: 'Price / token', offered: 'Supply offered', offerings: 'Supporter offerings', tokenKind: 'Supporter token',
+    valuation: 'Funding goal', showStage: false, showFounded: false, aboutFacts: 'Project facts', showEquityPct: false,
+    demoNote: 'Supporter tokens back a project. They are not equity, give no ownership or financial return, and have no monetary value on Testnet.',
   },
 };
+const classOf = (c: string | null | undefined): AssetClass => (c === 'COMMODITY' || c === 'PROJECT' ? c : 'EQUITY');
 /** Anything that is not recognised reads as equity, the original and default meaning. */
-export const assetWords = (c: string | null | undefined): AssetWords => WORDS[c === 'COMMODITY' ? 'COMMODITY' : 'EQUITY'];
+export const assetWords = (c: string | null | undefined): AssetWords => WORDS[classOf(c)];
 
 const MIXED: AssetWords = {
   entity: 'Asset', entities: 'Assets', unit: 'unit', units: 'units', priceLabel: 'Price / unit', offered: 'Supply offered', offerings: 'Offerings', tokenKind: 'Token',
-  valuation: 'Value', showStage: false, showFounded: false, aboutFacts: 'Facts', demoNote: 'These are demo tokens with no monetary value.',
+  valuation: 'Value', showStage: false, showFounded: false, aboutFacts: 'Facts', demoNote: 'These are demo tokens with no monetary value.', showEquityPct: false,
 };
 /** One set of words for a list that may mix classes: a single class keeps its own words, a mix gets neutral ones, and an empty list reads as equity. */
 export const assetWordsFor = (classes: (string | null | undefined)[]): AssetWords => {
-  const kinds = new Set(classes.map((c) => (c === 'COMMODITY' ? 'COMMODITY' : 'EQUITY')));
+  const kinds = new Set(classes.map(classOf));
   return kinds.size === 0 ? assetWords('EQUITY') : kinds.size === 1 ? assetWords([...kinds][0]) : MIXED;
 };

@@ -135,6 +135,7 @@ enum CompanyStatus {
 enum AssetClass {
   EQUITY
   COMMODITY
+  PROJECT
 }
 
 model Company {
@@ -155,6 +156,8 @@ model Company {
   status      CompanyStatus @default(DRAFT)
   isDemo      Boolean       @default(true)
   reviewNote  String?
+  /// Projects only: the Stellar account that receives subscription money. Null means the platform treasury (equity demo).
+  payoutAddress String?
   /// Extended profile (CompanyProfile in @equora/shared): team, rounds, metrics, milestones.
   profile     Json?
   submittedAt DateTime?

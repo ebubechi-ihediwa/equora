@@ -6,7 +6,7 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 import { AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { CreateCompanyDto, CreateOfferingDto, IssuerUpdateDto, UpdateCompanyDto, UpdateOfferingDto } from './market.dto.js';
-import { companyChecklist, parseTerms, sanitizeProfile } from './issuer.logic.js';
+import { assertStellarAddress, companyChecklist, parseTerms, projectProblems, sanitizeProfile } from './issuer.logic.js';
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 const EDITABLE = ['DRAFT', 'REJECTED'];
@@ -38,12 +38,13 @@ export class IssuerController {
 
   @Roles('ISSUER') @Post('companies')
   async create(@CurrentUser() user: AuthUser, @Body() dto: CreateCompanyDto) {
+    if (dto.payoutAddress) assertStellarAddress(dto.payoutAddress);
     let slug = slugify(dto.name);
     if (await this.prisma.company.findUnique({ where: { slug } })) slug = `${slug}-${Date.now().toString(36)}`;
     const c = await this.prisma.company.create({
       data: {
         name: dto.name, slug, description: dto.description, sector: dto.sector, stage: dto.stage, website: dto.website,
-        ecosystem: dto.ecosystem, foundedYear: dto.foundedYear, createdById: user.id, assetClass: dto.assetClass ?? 'EQUITY', logoUrl: dto.logoUrl,
+        ecosystem: dto.ecosystem, foundedYear: dto.foundedYear, createdById: user.id, assetClass: dto.assetClass ?? 'EQUITY', logoUrl: dto.logoUrl, payoutAddress: dto.payoutAddress,
         valuation: dto.valuation ? parseUnits(dto.valuation, PAYMENT_DECIMALS) : null,
         profile: (sanitizeProfile(dto.profile) ?? undefined) as never,
         members: { create: { userId: user.id, role: 'OWNER' } },
@@ -57,6 +58,7 @@ export class IssuerController {
   async update(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateCompanyDto) {
     const c = await this.ownedCompany(user, id);
     if (!EDITABLE.includes(c.status)) throw new ForbiddenException({ code: 'COMPANY_LOCKED', message: 'Only draft or rejected companies can be edited.' });
+    if (dto.payoutAddress) assertStellarAddress(dto.payoutAddress);
     const { valuation, profile, ...rest } = dto;
     return this.prisma.company.update({
       where: { id },
@@ -78,6 +80,8 @@ export class IssuerController {
   async submit(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     const c = await this.ownedCompany(user, id);
     if (!EDITABLE.includes(c.status)) throw new BadRequestException({ code: 'INVALID_STATE', message: `A ${c.status} company cannot be submitted.` });
+    const missing = projectProblems(c);
+    if (missing.length) throw new BadRequestException({ code: 'PROJECT_INCOMPLETE', message: `Before a project can be reviewed it needs ${missing.join(', ')}.` });
     const r = await this.prisma.company.update({ where: { id }, data: { status: 'PENDING_REVIEW', submittedAt: new Date(), reviewNote: null } });
     await this.audit.record({ actorId: user.id, action: 'company.submit', entityType: 'company', entityId: id });
     await this.notifications.notifyAdmins({ type: 'COMPANY_SUBMITTED', title: 'Company awaiting review', message: `${r.name} was submitted for review.`, link: '/admin/overview' });
@@ -89,11 +93,12 @@ export class IssuerController {
     const company = await this.ownedCompany(user, dto.companyId);
     if (company.status !== 'APPROVED') throw new BadRequestException({ code: 'COMPANY_NOT_APPROVED', message: 'The company must be approved before creating an offering.' });
     const t = parseTerms(dto);
+    if (company.assetClass !== 'PROJECT' && !dto.equityBps) throw new BadRequestException({ code: 'EQUITY_REQUIRED', message: 'State the percentage of the company this offering represents.' });
     if (await this.prisma.equityOffering.findUnique({ where: { ticker: dto.ticker } })) throw new BadRequestException({ code: 'TICKER_TAKEN', message: 'That ticker is already used.' });
     const o = await this.prisma.equityOffering.create({
       data: {
         companyId: company.id, name: dto.name, ticker: dto.ticker, totalShares: t.total, availableShares: t.total, pricePerShare: t.price,
-        offeringTarget: t.target, equityBps: dto.equityBps, minimumSubscription: t.min, maximumSubscription: t.max,
+        offeringTarget: t.target, equityBps: company.assetClass === 'PROJECT' ? 0 : dto.equityBps!, minimumSubscription: t.min, maximumSubscription: t.max,
         startDate: t.start, endDate: t.end, eligibilityNotes: dto.eligibilityNotes,
       },
     });

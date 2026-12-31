@@ -11,7 +11,7 @@ export default function EditCompany() {
   const c = data?.find((x) => x.id === id);
   return (
     <>
-      <PageHeader title={c ? `Edit ${c.name}` : 'Edit company'} description="Update your profile, then save a draft or submit it for review." />
+      <PageHeader title={c ? `Edit ${c.name}` : 'Edit listing'} description="Update your profile, then save a draft or submit it for review." />
       <div className="mt-6">{isLoading ? <LoadingState /> : !c ? <EmptyState title="Company not found" /> : ['DRAFT', 'REJECTED'].includes(c.status) ? <CompanyWizard existing={c} /> : <EmptyState title="This company is locked" description="Only draft or rejected companies can be edited." />}</div>
     </>
   );

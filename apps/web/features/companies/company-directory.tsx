@@ -34,7 +34,7 @@ function CompanyCard({ c }: { c: CompanyDto }) {
         <span className="shrink-0 text-micro text-fg-muted">{c.sector}</span>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-4">
-        <div><p className="text-micro text-fg-muted">{w.valuation} (DUSD)</p><p className="num mt-1 text-[22px] font-medium leading-none tracking-[-0.02em]">{c.valuation ? formatDisplay(BigInt(c.valuation), PAYMENT_DECIMALS, 0) : '—'}</p></div>
+        {w.entity === 'Project' ? <div><p className="text-micro text-fg-muted">Backed with</p><p className="mt-1 text-[22px] font-medium leading-none tracking-[-0.02em]">Supporter tokens</p></div> : <div><p className="text-micro text-fg-muted">{w.valuation} (DUSD)</p><p className="num mt-1 text-[22px] font-medium leading-none tracking-[-0.02em]">{c.valuation ? formatDisplay(BigInt(c.valuation), PAYMENT_DECIMALS, 0) : '—'}</p></div>}
         <div><p className="text-micro text-fg-muted">{w.showStage ? 'Stage' : 'Type'}</p><p className="mt-1 text-[22px] font-medium leading-none tracking-[-0.02em]">{c.stage}</p></div>
       </div>
       <dl className="mt-5 space-y-2.5 border-t border-border pt-4">
@@ -81,7 +81,7 @@ export function CompanyDirectory() {
   return (
     <section aria-label="Company directory" className="py-10">
       <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div><h2 className="text-[22px] font-medium tracking-[-0.02em]">Companies raising equity</h2><p className="mt-1 text-label text-fg-muted">Subscribe in a primary offering, then trade the shares you hold</p></div>
+        <div><h2 className="text-[22px] font-medium tracking-[-0.02em]">Companies and projects raising on Equora</h2><p className="mt-1 text-label text-fg-muted">Subscribe in a primary offering, then trade what you hold</p></div>
         <div className="md:w-64"><SearchInput value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="Search companies" label="Search companies" /></div>
       </div>
       <div role="group" aria-label="Filter by sector" className="-mx-5 mb-6 flex gap-1 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:px-0">

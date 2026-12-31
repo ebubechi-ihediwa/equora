@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { StrKey } from '@stellar/stellar-sdk';
 import { parseUnits, PAYMENT_DECIMALS, totalCost } from '@equora/shared';
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -18,6 +19,10 @@ export function sanitizeProfile(input: Record<string, unknown> | undefined | nul
   const tagline = str(input.tagline, 140), hq = str(input.headquarters, 80);
   if (tagline) out.tagline = tagline;
   if (hq) out.headquarters = hq;
+  const repo = str(input.repoUrl, 200), license = str(input.license, 40), promise = str(input.tokenPromise, 600);
+  if (/^https:\/\/\S{3,190}$/.test(repo)) out.repoUrl = repo;
+  if (license) out.license = license;
+  if (promise) out.tokenPromise = promise;
   const employees = Math.round(num(input.employees));
   if (employees > 0 && employees < 1_000_000) out.employees = employees;
   return out;
@@ -51,4 +56,21 @@ export function companyChecklist(c: { description: string; logoUrl: string | nul
     { key: 'metrics', label: 'Key metrics', done: (p.metrics?.length ?? 0) > 0 },
     { key: 'milestones', label: 'Milestones', done: (p.milestones?.length ?? 0) > 0 },
   ];
+}
+
+/** A Stellar account that can receive funds: the right shape and a valid checksum. */
+export function assertStellarAddress(a: string) {
+  if (!StrKey.isValidEd25519PublicKey(a)) throw new BadRequestException({ code: 'INVALID_PAYOUT_ADDRESS', message: 'The payout address is not a valid Stellar account.' });
+}
+
+/** What a project must show before it is sent for review. Equity listings are unchanged. Returns plain-language problems. */
+export function projectProblems(c: { assetClass: string; payoutAddress: string | null; profile: unknown }): string[] {
+  if (c.assetClass !== 'PROJECT') return [];
+  const p = (c.profile ?? {}) as { repoUrl?: string; tokenPromise?: string; founders?: unknown[] };
+  const out: string[] = [];
+  if (!p.repoUrl) out.push('a public repository link');
+  if (!p.founders?.length) out.push('at least one maintainer');
+  if (!p.tokenPromise) out.push('a plain statement of what a supporter token is and is not');
+  if (!c.payoutAddress) out.push('the Stellar account that receives the funds');
+  return out;
 }

@@ -12,14 +12,21 @@ import { Field } from '@/components/ui/label';
 import { useCreateCompanyMutation, useSubmitCompanyMutation, type CompanyDetail } from '../market/market-api';
 import { dusdExact } from '../market/format';
 import { useUpdateCompanyMutation } from './issuer-api';
-import { companyPayload, companyReadiness, emptyCompany, SECTORS, STAGES, validateCompanyStep, type CompanyForm, type Errors, type Row3 } from './forms';
+import { companyPayload, companyReadiness, emptyCompany, isProject, PROJECT_CATEGORIES, SECTORS, STAGES, validateCompanyStep, type CompanyForm, type Errors, type Row3 } from './forms';
 import { CoachPanel, NativeSelect, Stepper, useWizardTour, WizardNav, type WizardStep } from './wizard';
 
-const STEPS: WizardStep[] = [
+const COMPANY_STEPS: WizardStep[] = [
   { id: 'basics', title: 'Basics', summary: 'Who you are, in a few fields.', coach: ['Use your legal or trading name: investors search by it.', 'Pick the funding stage that matches where you are today, not where you want to be.', 'A website helps reviewers verify you faster.'] },
   { id: 'story', title: 'Your story', summary: 'What the company does and why it matters.', coach: ['Lead with the problem you solve, then who pays you.', 'Aim for 80+ characters; two or three plain sentences work best.', 'Logos must be a public https link (a square image looks best).'] },
   { id: 'proof', title: 'Team & traction', summary: 'The proof that makes investors trust you. All optional, all valuable.', coach: ['Add the founders and key leads: people invest in people.', 'Metrics can be anything real: revenue, customers, growth.', 'Milestones show momentum. List what you shipped and when.', 'Valuation is optional; leave it blank if you prefer not to disclose.'] },
   { id: 'review', title: 'Review', summary: 'Check everything, then save or send it for review.', coach: ['Saving keeps a private draft: you can finish later.', 'Submitting sends it to an admin. You are notified when it is approved.', 'Once approved you can create an equity offering.'] },
+];
+
+const PROJECT_STEPS: WizardStep[] = [
+  { id: 'basics', title: 'Basics', summary: 'What you are listing, in a few fields.', coach: ['Use the name people know the project by: supporters search by it.', 'Choose the category that fits best, or type your own.', 'A website helps reviewers verify you faster.'] },
+  { id: 'story', title: 'Your project', summary: 'What the project does, where the work lives, and what a token means.', coach: ['Lead with the problem the project solves and who uses it.', 'A public repository lets supporters and reviewers see the work.', 'Be plain about what a supporter token is. It must not promise ownership, income or returns.'] },
+  { id: 'proof', title: 'Maintainers & progress', summary: 'The people behind the project, what you have shipped, and where the money goes.', coach: ['Add the maintainers: people back people.', 'Metrics can be anything real: stars, downloads, users.', 'Milestones show momentum. List what you shipped and when.', 'The payout account receives every subscription. Check it carefully: it cannot be changed after review.'] },
+  { id: 'review', title: 'Review', summary: 'Check everything, then save or send it for review.', coach: ['Saving keeps a private draft: you can finish later.', 'Submitting sends it to an admin, who checks the repository and payout account. You are notified when it is approved.', 'Once approved you can create a supporter offering.'] },
 ];
 
 const textarea = 'min-h-24 w-full rounded-md border border-border bg-surface-deep px-3 py-2 text-body-sm text-fg placeholder:text-fg-muted transition-colors hover:border-fg-disabled focus-visible:border-brand focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand aria-[invalid=true]:border-danger';
@@ -31,7 +38,7 @@ export function formFromCompany(c: CompanyDetail): CompanyForm {
   return {
     ...emptyCompany(), name: c.name, sector: c.sector, stage: c.stage, assetClass: (c.assetClass as CompanyForm['assetClass']) ?? 'EQUITY', foundedYear: c.foundedYear ? String(c.foundedYear) : '',
     website: c.website ?? '', ecosystem: c.ecosystem ?? '', description: c.description, tagline: p?.tagline ?? '', headquarters: p?.headquarters ?? '', logoUrl: c.logoUrl ?? '',
-    valuation: c.valuation ? dusdExact(c.valuation) : '',
+    valuation: c.valuation ? dusdExact(c.valuation) : '', repoUrl: p?.repoUrl ?? '', license: p?.license ?? '', tokenPromise: p?.tokenPromise ?? '', payoutAddress: c.payoutAddress ?? '',
     founders: rows(p?.founders, (x) => ({ a: x.name, b: x.role, c: x.bio })), metrics: rows(p?.metrics, (x) => ({ a: x.label, b: x.value, c: x.hint ?? '' })),
     milestones: rows(p?.milestones, (x) => ({ a: x.date, b: x.title, c: x.detail })),
   };
@@ -70,7 +77,7 @@ function Preview({ f }: { f: CompanyForm }) {
       <div className="flex items-center gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {f.logoUrl.startsWith('https://') ? <img src={f.logoUrl} alt="" className="size-10 rounded-md bg-surface-raised object-cover" /> : <div className="grid size-10 place-items-center rounded-md bg-brand-tile font-semibold text-brand">{(f.name || '?').slice(0, 1).toUpperCase()}</div>}
-        <div className="min-w-0"><CardTitle className="truncate">{f.name || 'Your company'}</CardTitle><p className="truncate text-label text-fg-muted">{[f.sector, f.stage].filter(Boolean).join(' · ') || 'Sector · Stage'}</p></div>
+        <div className="min-w-0"><CardTitle className="truncate">{f.name || (isProject(f) ? 'Your project' : 'Your company')}</CardTitle><p className="truncate text-label text-fg-muted">{(isProject(f) ? [f.sector, 'Supporter tokens'] : [f.sector, f.stage]).filter(Boolean).join(' · ') || 'Sector · Stage'}</p></div>
       </div>
       {f.tagline && <p className="text-body-sm font-medium">{f.tagline}</p>}
       <p className="line-clamp-4 text-body-sm text-fg-tertiary">{f.description || 'Your description will appear here.'}</p>
@@ -85,6 +92,8 @@ export function CompanyWizard({ existing }: { existing?: CompanyDetail }) {
   const router = useRouter();
   const [form, setForm] = useState<CompanyForm>(() => (existing ? formFromCompany(existing) : emptyCompany()));
   const [id, setId] = useState<string | null>(existing?.id ?? null);
+  const project = isProject(form);
+  const STEPS = project ? PROJECT_STEPS : COMPANY_STEPS;
   const [step, setStep] = useState(0); const [reached, setReached] = useState(existing ? STEPS.length - 1 : 0);
   const [errors, setErrors] = useState<Errors>({}); const [busy, setBusy] = useState(false); const [serverErr, setServerErr] = useState<string | null>(null);
   const [createCompany] = useCreateCompanyMutation(); const [updateCompany] = useUpdateCompanyMutation(); const [submitCompany] = useSubmitCompanyMutation();
@@ -129,21 +138,26 @@ export function CompanyWizard({ existing }: { existing?: CompanyDetail }) {
 
           {step === 0 && (
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2"><Field id="c-name" label="Company name *" error={err('name')}><Input id="c-name" value={form.name} onChange={(e) => set('name', e.target.value)} invalid={!!err('name')} autoFocus placeholder="Astra Robotics" /></Field></div>
-              <Field id="c-sector" label="Sector *" error={err('sector')} hint="Pick one or type your own."><Input id="c-sector" list="sectors" value={form.sector} onChange={(e) => set('sector', e.target.value)} invalid={!!err('sector')} /><datalist id="sectors">{SECTORS.map((s) => <option key={s} value={s} />)}</datalist></Field>
-              <Field id="c-stage" label="Stage *" error={err('stage')}><NativeSelect id="c-stage" value={form.stage} onChange={(e) => set('stage', e.target.value)}>{STAGES.map((s) => <option key={s}>{s}</option>)}</NativeSelect></Field>
-              <Field id="c-assetClass" label="Type of asset" hint="Most companies issue equity."><NativeSelect id="c-assetClass" value={form.assetClass} onChange={(e) => set('assetClass', e.target.value as CompanyForm['assetClass'])}><option value="EQUITY">Company equity</option><option value="COMMODITY">Commodity</option></NativeSelect></Field>
+              <div className="sm:col-span-2"><Field id="c-assetClass" label="What are you listing?" hint={project ? 'Supporters back your project with tokens. Tokens are not equity and give no ownership or financial return.' : 'Most companies issue equity.'}><NativeSelect id="c-assetClass" value={form.assetClass} disabled={!!existing} onChange={(e) => set('assetClass', e.target.value as CompanyForm['assetClass'])}><option value="EQUITY">A company (equity)</option><option value="PROJECT">An open source or community project (supporter tokens)</option><option value="COMMODITY">A commodity</option></NativeSelect></Field></div>
+              <div className="sm:col-span-2"><Field id="c-name" label={project ? 'Project name *' : 'Company name *'} error={err('name')}><Input id="c-name" value={form.name} onChange={(e) => set('name', e.target.value)} invalid={!!err('name')} autoFocus placeholder={project ? 'Stellar Toolkit' : 'Astra Robotics'} /></Field></div>
+              <Field id="c-sector" label={project ? 'Category *' : 'Sector *'} error={err('sector')} hint="Pick one or type your own."><Input id="c-sector" list="sectors" value={form.sector} onChange={(e) => set('sector', e.target.value)} invalid={!!err('sector')} /><datalist id="sectors">{(project ? PROJECT_CATEGORIES : SECTORS).map((s) => <option key={s} value={s} />)}</datalist></Field>
+              {!project && <Field id="c-stage" label="Stage *" error={err('stage')}><NativeSelect id="c-stage" value={form.stage} onChange={(e) => set('stage', e.target.value)}>{STAGES.map((s) => <option key={s}>{s}</option>)}</NativeSelect></Field>}
               <Field id="c-foundedYear" label="Founded" error={err('foundedYear')}><Input id="c-foundedYear" inputMode="numeric" placeholder="2022" value={form.foundedYear} onChange={(e) => set('foundedYear', e.target.value)} invalid={!!err('foundedYear')} /></Field>
-              <div className="sm:col-span-2"><Field id="c-website" label="Website" error={err('website')}><Input id="c-website" placeholder="https://astra.example" value={form.website} onChange={(e) => set('website', e.target.value)} invalid={!!err('website')} /></Field></div>
+              <div className="sm:col-span-2"><Field id="c-website" label="Website" error={err('website')}><Input id="c-website" placeholder={project ? 'https://your-project.example' : 'https://astra.example'} value={form.website} onChange={(e) => set('website', e.target.value)} invalid={!!err('website')} /></Field></div>
             </div>
           )}
 
           {step === 1 && (
             <div className="space-y-4">
-              <Field id="c-tagline" label="One-line pitch" hint="Shown under your name. Max 140 characters." error={err('tagline')}><Input id="c-tagline" value={form.tagline} onChange={(e) => set('tagline', e.target.value)} placeholder="Warehouse robots that pay for themselves in a year" /></Field>
-              <Field id="c-description" label="Description *" error={err('description')} hint={`${form.description.trim().length} characters. Aim for 80 or more.`}><textarea id="c-description" className={textarea} value={form.description} onChange={(e) => set('description', e.target.value)} aria-invalid={!!err('description')} placeholder="What you build, who it is for, and how you make money." /></Field>
+              <Field id="c-tagline" label="One-line pitch" hint="Shown under your name. Max 140 characters." error={err('tagline')}><Input id="c-tagline" value={form.tagline} onChange={(e) => set('tagline', e.target.value)} placeholder={project ? 'Typed building blocks for Stellar developers' : 'Warehouse robots that pay for themselves in a year'} /></Field>
+              {project && <div className="grid gap-4 sm:grid-cols-2">
+                <Field id="c-repoUrl" label="Public repository *" error={err('repoUrl')} hint="Where supporters can see the work."><Input id="c-repoUrl" value={form.repoUrl} onChange={(e) => set('repoUrl', e.target.value)} invalid={!!err('repoUrl')} placeholder="https://github.com/you/project" /></Field>
+                <Field id="c-license" label="Licence" hint="e.g. MIT or Apache-2.0."><Input id="c-license" value={form.license} onChange={(e) => set('license', e.target.value)} placeholder="MIT" /></Field>
+              </div>}
+              <Field id="c-description" label="Description *" error={err('description')} hint={`${form.description.trim().length} characters. Aim for 80 or more.`}><textarea id="c-description" className={textarea} value={form.description} onChange={(e) => set('description', e.target.value)} aria-invalid={!!err('description')} placeholder={project ? 'What the project does, who uses it, and why it matters.' : 'What you build, who it is for, and how you make money.'} /></Field>
+              {project && <Field id="c-tokenPromise" label="What a supporter token is, and is not *" error={err('tokenPromise')} hint="Be plain and honest. Supporters read this before they back you."><textarea id="c-tokenPromise" className={textarea} value={form.tokenPromise} onChange={(e) => set('tokenPromise', e.target.value)} aria-invalid={!!err('tokenPromise')} placeholder="A supporter token shows you backed this project. It is not equity, gives no ownership, vote or income, and may never be worth anything." /></Field>}
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field id="c-headquarters" label="Headquarters"><Input id="c-headquarters" value={form.headquarters} onChange={(e) => set('headquarters', e.target.value)} placeholder="Lagos, Nigeria" /></Field>
+                <Field id="c-headquarters" label={project ? 'Based in' : 'Headquarters'}><Input id="c-headquarters" value={form.headquarters} onChange={(e) => set('headquarters', e.target.value)} placeholder={project ? 'Where the maintainers are based' : 'Lagos, Nigeria'} /></Field>
                 <Field id="c-logoUrl" label="Logo link" error={err('logoUrl')} hint="Public https image URL."><Input id="c-logoUrl" value={form.logoUrl} onChange={(e) => set('logoUrl', e.target.value)} invalid={!!err('logoUrl')} placeholder="https://…/logo.png" /></Field>
               </div>
             </div>
@@ -151,17 +165,17 @@ export function CompanyWizard({ existing }: { existing?: CompanyDetail }) {
 
           {step === 2 && (
             <div className="space-y-6">
-              <RowsEditor title="Team" hint="Founders and key people." rows={form.founders} labels={['Name', 'Role', 'One-line bio']} errors={errors} prefix="founders" max={8} onChange={(r) => set('founders', r)} />
-              <RowsEditor title="Key metrics" hint="Real numbers beat adjectives, e.g. ARR · $1.2M." rows={form.metrics} labels={['Label', 'Value', 'Note (optional)']} errors={errors} prefix="metrics" max={8} onChange={(r) => set('metrics', r)} />
-              <RowsEditor title="Milestones" hint="What you shipped and when." rows={form.milestones} labels={['When (e.g. 2025-03)', 'Title', 'Detail']} errors={errors} prefix="milestones" max={12} onChange={(r) => set('milestones', r)} />
-              <Field id="c-valuation" label="Valuation (DUSD, optional)" error={err('valuation')} hint="Leave blank to keep it undisclosed."><Input id="c-valuation" inputMode="decimal" value={form.valuation} onChange={(e) => set('valuation', e.target.value)} invalid={!!err('valuation')} placeholder="2500000" /></Field>
+              <RowsEditor title={project ? 'Maintainers' : 'Team'} hint={project ? 'The people who build and look after the project.' : 'Founders and key people.'} rows={form.founders} labels={['Name', 'Role', 'One-line bio']} errors={errors} prefix="founders" max={8} onChange={(r) => set('founders', r)} />
+              <RowsEditor title="Key metrics" hint={project ? 'Real numbers beat adjectives, e.g. Stars · 1,240.' : 'Real numbers beat adjectives, e.g. ARR · $1.2M.'} rows={form.metrics} labels={['Label', 'Value', 'Note (optional)']} errors={errors} prefix="metrics" max={8} onChange={(r) => set('metrics', r)} />
+              <RowsEditor title="Milestones" hint={project ? 'Releases and goals, with dates.' : 'What you shipped and when.'} rows={form.milestones} labels={['When (e.g. 2025-03)', 'Title', 'Detail']} errors={errors} prefix="milestones" max={12} onChange={(r) => set('milestones', r)} />
+              {project ? <Field id="c-payoutAddress" label="Payout account *" error={err('payoutAddress')} hint="The Stellar account (starts with G) that receives the money supporters pay. Check it carefully: it cannot be changed after review."><Input id="c-payoutAddress" value={form.payoutAddress} onChange={(e) => set('payoutAddress', e.target.value.trim())} invalid={!!err('payoutAddress')} placeholder="G…" className="num" /></Field> : <Field id="c-valuation" label="Valuation (DUSD, optional)" error={err('valuation')} hint="Leave blank to keep it undisclosed."><Input id="c-valuation" inputMode="decimal" value={form.valuation} onChange={(e) => set('valuation', e.target.value)} invalid={!!err('valuation')} placeholder="2500000" /></Field>}
             </div>
           )}
 
           {last && (
             <div className="space-y-4">
               <ul className="grid gap-2 sm:grid-cols-2">{ready.map((i) => <li key={i.key} className="flex items-center gap-2 text-body-sm">{i.done ? <CheckCircle2 className="size-4 text-success" aria-hidden /> : <Circle className="size-4 text-fg-disabled" aria-hidden />}<span className={i.done ? '' : 'text-fg-muted'}>{i.label}</span></li>)}</ul>
-              {ready.some((i) => !i.done) && <p className="text-body-sm text-fg-tertiary">Missing items are optional, but complete profiles are approved faster and attract more investors. Use <b>Back</b> to add them.</p>}
+              {ready.some((i) => !i.done) && <p className="text-body-sm text-fg-tertiary">Missing items are optional, but complete profiles are approved faster and attract more supporters. Use <b>Back</b> to add them.</p>}
               <div className="flex flex-wrap items-center gap-2"><Badge tone="warning">Private draft</Badge><span className="text-label text-fg-muted">Nothing is public until an admin approves it.</span></div>
             </div>
           )}

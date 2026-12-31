@@ -14,4 +14,10 @@ export interface CompanyProfile {
   /** Quarterly revenue in USD thousands, oldest first. */
   revenue: { period: string; usdK: number }[];
   milestones: { date: string; title: string; detail: string }[];
+  /** Projects only. Public source repository (https). */
+  repoUrl?: string;
+  /** Projects only. Licence of the work, e.g. MIT or Apache-2.0. */
+  license?: string;
+  /** Projects only. What a supporter token is and is not, in the issuer's words. Shown beside the offering. */
+  tokenPromise?: string;
 }

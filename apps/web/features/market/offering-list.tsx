@@ -28,7 +28,7 @@ export function OfferingCard({ o }: { o: OfferingDto }) {
       </div>
       <dl className="grid grid-cols-3 gap-3 text-body-sm">
         <div><dt className="text-label text-fg-muted">{w.priceLabel}</dt><dd className="num font-medium">{dusd(o.pricePerShare)}</dd></div>
-        <div><dt className="text-label text-fg-muted">{w.offered}</dt><dd className="num font-medium">{pct(o.equityBps)}</dd></div>
+        <div><dt className="text-label text-fg-muted">{w.offered}</dt><dd className="num font-medium">{w.showEquityPct ? pct(o.equityBps) : shares(o.totalShares)}</dd></div>
         <div><dt className="text-label text-fg-muted">Closes</dt><dd className="num font-medium">{date(o.endDate)}</dd></div>
       </dl>
       <div className="space-y-1.5">

@@ -16,8 +16,8 @@ import { useGetCompanyQuery, type CompanyDetail, type OfferingDto } from '@/feat
 const BASE_SECTIONS: [string, string][] = [['overview', 'Overview'], ['offerings', 'Offerings'], ['risks', 'Risks'], ['controls', 'Controls'], ['contracts', 'Smart contracts']];
 
 const faq = (w: AssetWords) => [
-  { q: `What is an Equora ${w.tokenKind.toLowerCase()}?`, a: `A demonstration token for ${w.entity === 'Asset' ? 'a demo asset' : 'a fictional company'} on Stellar Testnet. It has an on-chain allowlist and minter-only issuance. It confers no legal ownership${w.entity === 'Asset' ? ' and is not backed by the real asset' : ''}.` },
-  { q: 'How does a subscription work?', a: `You sign one transaction in your own wallet. The offering contract moves DUSD to the issuer and mints the ${w.units} to you in the same call.` },
+  { q: `What is an Equora ${w.tokenKind.toLowerCase()}?`, a: w.entity === 'Project' ? 'A way to back a project and be seen as one of its supporters, recorded on Stellar Testnet. It is not equity: it gives no ownership, no vote and no income, and it has no monetary value here. It has an on-chain allowlist and minter-only issuance.' : `A demonstration token for ${w.entity === 'Asset' ? 'a demo asset' : 'a fictional company'} on Stellar Testnet. It has an on-chain allowlist and minter-only issuance. It confers no legal ownership${w.entity === 'Asset' ? ' and is not backed by the real asset' : ''}.` },
+  { q: 'How does a subscription work?', a: `You sign one transaction in your own wallet. The offering contract moves DUSD to the issuer${w.entity === 'Project' ? '’s payout account' : ''} and mints the ${w.units} to you in the same call.` },
   { q: `Who can hold these ${w.units}?`, a: 'Only wallets approved as eligible demo investors. The check is enforced by the token contract, not by a database flag.' },
 ];
 
@@ -41,7 +41,7 @@ function InvestPanel({ o, w }: { o: OfferingDto | undefined; w: AssetWords }) {
               <p className="text-label text-fg-muted">{w.priceLabel.replace(' / ', ' per ')}</p>
               <p className="num mt-1 text-[28px] font-medium leading-none tracking-[-0.02em]">{dusd(o.pricePerShare)}</p>
               <dl className="mt-4 grid grid-cols-2 gap-3 text-label">
-                <div><dt className="text-fg-muted">{w.offered}</dt><dd className="num font-medium text-fg">{pct(o.equityBps)}</dd></div>
+                <div><dt className="text-fg-muted">{w.offered}</dt><dd className="num font-medium text-fg">{w.showEquityPct ? pct(o.equityBps) : `${shares(o.totalShares)} tokens`}</dd></div>
                 <div><dt className="text-fg-muted">Closes</dt><dd className="num font-medium text-fg">{date(o.endDate)}</dd></div>
               </dl>
               <div className="mt-4 h-1.5 overflow-hidden rounded-pill bg-surface-deep" role="progressbar" aria-valuenow={funded} aria-valuemin={0} aria-valuemax={100} aria-label={`${funded}% subscribed`}><div className="h-full rounded-pill bg-brand" style={{ width: `${funded}%` }} /></div>
@@ -60,7 +60,7 @@ function Detail({ c }: { c: CompanyDetail }) {
   const w = assetWords(c.assetClass);
   const featured = c.offerings.find((o) => o.status === 'OPEN') ?? c.offerings[0];
   const facts: [string, React.ReactNode][] = [
-    [w.valuation, c.valuation ? dusd(c.valuation, 0) : '—'], [w.showStage ? 'Stage' : 'Type', c.stage], ['Sector', c.sector],
+    [w.valuation, c.valuation ? dusd(c.valuation, 0) : w.entity === 'Project' && featured ? dusd(featured.offeringTarget, 0) : '—'], [w.showStage ? 'Stage' : 'Type', c.stage], ['Sector', c.sector],
     ['Ecosystem', c.ecosystem ?? 'Stellar'], ...(w.showFounded ? ([['Founded', c.foundedYear ?? '—']] as [string, React.ReactNode][]) : []), ['Status', 'Listed'],
   ];
   return (
@@ -75,7 +75,7 @@ function Detail({ c }: { c: CompanyDetail }) {
             <h1 className="text-balance text-[clamp(2rem,4vw,2.75rem)] font-semibold leading-[1.2] tracking-[-0.5px]">{c.name}</h1>
           </div>
           <dl className="mt-8 flex flex-wrap gap-x-11 gap-y-5">
-            <Figure label={`${w.valuation} (DUSD)`} value={c.valuation ? dusd(c.valuation, 0).replace(' DUSD', '') : '—'} />
+            <Figure label={`${w.valuation} (DUSD)`} value={c.valuation ? dusd(c.valuation, 0).replace(' DUSD', '') : w.entity === 'Project' && featured ? dusd(featured.offeringTarget, 0).replace(' DUSD', '') : '—'} />
             <Figure label={w.showStage ? 'Stage' : 'Type'} value={c.stage} />
             <Figure label="Sector" value={c.sector} />
             {featured && <Figure label="Offering price" value={dusd(featured.pricePerShare)} />}
@@ -94,6 +94,13 @@ function Detail({ c }: { c: CompanyDetail }) {
         <div className="grid gap-10 lg:grid-cols-[1fr_400px]">
           <div className="space-y-8">
             <div><h2 className={h2}>Overview</h2><p className="mt-3 max-w-3xl text-body text-fg-secondary">{c.description}</p></div>
+            {w.entity === 'Project' && c.profile?.tokenPromise && (
+              <div className="rounded-[12px] bg-surface-card p-5 ring-1 ring-inset ring-border">
+                <h3 className={h2}>What a supporter token is, and is not</h3>
+                <p className="mt-2 text-body text-fg-secondary">{c.profile.tokenPromise}</p>
+                <p className="mt-3 text-label text-fg-muted">Supporter tokens are not equity. They give no ownership of the project and no financial return.</p>
+              </div>
+            )}
             <div>
               <h3 className={h2}>{w.aboutFacts}</h3>
               <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-[12px] bg-border ring-1 ring-inset ring-border md:grid-cols-3">
@@ -103,7 +110,9 @@ function Detail({ c }: { c: CompanyDetail }) {
             <Accordion variant="box" items={faq(w)} />
           </div>
           <div className="space-y-4">
-            {c.website && <a href={c.website} target="_blank" rel="noreferrer noopener" className="flex items-center justify-between rounded-[10px] bg-surface-card p-4 text-body-sm ring-1 ring-inset ring-border hover:bg-surface-raised">Company website<ArrowUpRight className="size-4 text-fg-muted" aria-hidden /></a>}
+            {c.profile?.repoUrl && <a href={c.profile.repoUrl} target="_blank" rel="noreferrer noopener" className="flex items-center justify-between rounded-[10px] bg-surface-card p-4 text-body-sm ring-1 ring-inset ring-border hover:bg-surface-raised">Source repository{c.profile.license ? ` · ${c.profile.license}` : ''}<ArrowUpRight className="size-4 text-fg-muted" aria-hidden /></a>}
+            {c.website && <a href={c.website} target="_blank" rel="noreferrer noopener" className="flex items-center justify-between rounded-[10px] bg-surface-card p-4 text-body-sm ring-1 ring-inset ring-border hover:bg-surface-raised">{w.entity === 'Project' ? 'Project website' : 'Company website'}<ArrowUpRight className="size-4 text-fg-muted" aria-hidden /></a>}
+            {w.entity === 'Project' && c.payoutAddress && <div className="rounded-[10px] bg-surface-card p-4 text-body-sm ring-1 ring-inset ring-border"><p className="text-label text-fg-muted">Funds go straight to</p><p className="num mt-1 break-all">{c.payoutAddress}</p></div>}
           </div>
         </div>
       </section>
@@ -121,7 +130,7 @@ function Detail({ c }: { c: CompanyDetail }) {
                   <td className="py-3.5 pl-2 pr-4 font-medium"><Link href={`/offerings/${o.id}`} className="hover:underline">{o.name}</Link><div className="num text-label text-fg-muted">{o.ticker}</div></td>
                   <td className="py-3.5 pl-2 pr-4"><StatusPill tone={o.status === 'OPEN' ? 'success' : 'neutral'}>{o.status.toLowerCase()}</StatusPill></td>
                   <td className="num py-3.5 pl-2 pr-4 text-right font-medium">{dusd(o.pricePerShare)}</td>
-                  <td className="num py-3.5 pl-2 pr-4 text-right font-medium">{pct(o.equityBps)}</td>
+                  <td className="num py-3.5 pl-2 pr-4 text-right font-medium">{w.showEquityPct ? pct(o.equityBps) : shares(o.totalShares)}</td>
                   <td className="num py-3.5 pl-2 pr-4 text-right font-medium">{date(o.endDate)}</td>
                   <td className="num py-3.5 pl-2 pr-4 text-right font-medium">{shares(o.availableShares)}</td>
                   <td className="py-3.5 pl-2 pr-2 text-right"><Link href={`/offerings/${o.id}`} className="text-brand hover:underline">View</Link></td>
