@@ -1,5 +1,5 @@
 /**
- * Stellar Hacks: Full Orbit scoring rubric (DoraHacks, 14-29 Dec 2026).
+ * Stellar Hacks: Full Orbit scoring rubric (DoraHacks, 14 Dec 2026 to 1 Jan 2027, deadline extended).
  *
  * SOURCE: the official hackathon text. Judges score out of 100 on four questions, "what actually runs counts for more than
  * what's claimed", only work done during the hackathon is scored, anything the judges cannot confirm counts as not done,
@@ -13,5 +13,5 @@ export const QUESTIONS = {
   market: 'Who is it for, and would they actually use it?',
   quality: 'Would another developer trust it and build on it?',
 };
-export const WINDOW = { start: '2026-12-14', end: '2026-12-29' };
+export const WINDOW = { start: '2026-12-14', end: '2027-01-01' };
 export const PRIZES = [3000, 2000, 1250, 1000, 750, 400, 400, 400, 400, 400]; // $10,000 in XLM to the top ten
