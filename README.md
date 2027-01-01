@@ -368,6 +368,8 @@ Source of truth: [`contracts/deployments.testnet.json`](contracts/deployments.te
 | VERT offering | `CBNJSVH334L5GWGA5RM6SIALG7EUFOPAH6S3D4TQLIBXM3O7ALD5TFB4` |
 | DGOLD token | `CCIC7VA5FXJS3MTLFYSANYGNECWELB3QRR5UGIB4KCZ7DKINNFMCPCIE` |
 | DGOLD offering | `CCQUHDWXE6ZHL2OLJJA7TDMJG67NV2YR2QDGEH5MHMCAIGQQ4WLVJCVB` |
+| TKITX supporter token (Stellar Toolkit, a demo project) | `CBMG2P2SFVEKNDALDYFLZ46PD3G7FJZF3M4QSEQDKSOPN54L5VPKKKWQ` |
+| TKITX offering | `CCCRNU4B3NBYE3XBX6MIIJ62MXXG5CPFTRGIAUAN5CLBZPNYT36MYREP` |
 
 Confirmed Testnet transactions from the automated end-to-end runs (Horizon reports `successful: true`):
 
