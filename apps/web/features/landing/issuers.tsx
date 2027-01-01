@@ -13,7 +13,7 @@ export function Issuers() {
         <h2 className="mt-4 max-w-4xl text-balance text-[clamp(2rem,3.6vw,3.25rem)] font-normal leading-[1.1] tracking-[-0.045em]">Raise from a primary offering, then let your shares trade, <span className="text-fg-muted">with the cap table on the ledger.</span></h2>
         <div className="mt-7 flex flex-wrap gap-3">
           <Button asChild size="lg"><Link href="/register?role=ISSUER">List your company</Link></Button>
-          <Button asChild size="lg" variant="ghost"><Link href="/register?role=ISSUER">List an open source project</Link></Button>
+          <Button asChild size="lg" variant="secondary"><Link href="/register?role=ISSUER">List an open source project</Link></Button>
         </div>
       </Reveal>
       <Reveal className="mt-10">
