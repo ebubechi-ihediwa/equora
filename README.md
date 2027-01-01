@@ -54,6 +54,17 @@ Equity in young companies is illiquid and opaque. A startup raises from a handfu
 | The chain is the source of truth | Balances and trade status come from the ledger. The database is a projection |
 | The whole workflow exists, not only the token | Issuer wizards, an admin review centre, automatic contract deployment on approval, oracle-anchored price bands and a chain event indexer surround the contracts |
 
+### Open source and community projects (supporter tokens)
+
+Not everything that deserves backing is a company. An open source or community project can list too, and raise with **supporter tokens** instead of equity.
+
+- The maintainer lists a project with a repository link, a plain statement of what the token is and is not, and a payout account. An admin reviews it like any other listing.
+- Funds go straight to the project's own Stellar account. The offering contract's treasury is that account, and activation checks it matches the reviewed one.
+- Supporters can trade tokens with each other on the same order book, settled in one atomic call.
+- A supporter token is not equity. It gives no ownership, no vote, no income and no financial return, and the UI says so on every screen.
+
+A fictional example, Stellar Toolkit, is listed live on Testnet: https://equora-fi.vercel.app/companies/stellar-toolkit
+
 ### Demo-only asset model
 
 | Asset | What it is |
