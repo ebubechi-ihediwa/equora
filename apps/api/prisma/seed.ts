@@ -49,13 +49,16 @@ const demo = [
   // A demo copy of a commodity-backed token, modelled on the gold gram token that mintx.co issues on Stellar mainnet. Not that token and not backed by anything.
   { slug: 'demo-gold-gram', name: 'Demo Gold Gram', sector: 'Commodities', stage: 'Demo asset', founded: null, valuation: 10_000_000n, ticker: 'DGOLD', assetClass: 'COMMODITY' as const, price: 100n * U, total: 100_000n, min: 1n, max: 10_000n, bps: 10_000,
     description: 'Demo token that stands in for one gram of gold, modelled on the commodity-backed gold token mintx.co issues on Stellar mainnet. It is not that token, is not backed by any gold, is not redeemable, and has no value.' },
+  // A supporter-token project (open source / community): no equity, funds go to its own payout account.
+  { assetClass: 'PROJECT' as const, slug: 'stellar-toolkit', name: 'Stellar Toolkit', sector: 'Open source', stage: 'Community project', founded: null, valuation: null, ticker: 'TKITX', price: 2n * U, total: 5_000n, min: 1n, max: 500n, bps: 0,
+    description: 'A fictional open source library that makes it easier to build Stellar apps: typed helpers for accounts, transactions and Soroban calls. Used here only to demonstrate supporter tokens on Testnet.' },
 ];
 const now = new Date(), end = new Date(now.getTime() + 365 * 86_400_000);
 for (const d of demo) {
   const owner = d.ticker === 'ASTRA' ? issuer : admin;
   const company = await prisma.company.upsert({
-    where: { slug: d.slug }, update: { assetClass: d.assetClass, logoUrl: `/logos/${d.slug}.svg`, profile: DEMO_PROFILES[d.slug] as object },
-    create: { slug: d.slug, assetClass: d.assetClass, logoUrl: `/logos/${d.slug}.svg`, profile: DEMO_PROFILES[d.slug] as object, name: d.name, description: d.description, sector: d.sector, stage: d.stage, ecosystem: 'Stellar', foundedYear: d.founded, valuation: d.valuation * U, status: 'APPROVED', isDemo: true, createdById: owner.id, submittedAt: now, reviewNote: 'Seeded demo company' },
+    where: { slug: d.slug }, update: { assetClass: d.assetClass, payoutAddress: dep.offerings[d.ticker].payout ?? null, logoUrl: d.assetClass === 'PROJECT' ? null : `/logos/${d.slug}.svg`, profile: DEMO_PROFILES[d.slug] as object },
+    create: { slug: d.slug, assetClass: d.assetClass, logoUrl: d.assetClass === 'PROJECT' ? null : `/logos/${d.slug}.svg`, profile: DEMO_PROFILES[d.slug] as object, name: d.name, description: d.description, sector: d.sector, stage: d.stage, ecosystem: 'Stellar', foundedYear: d.founded, valuation: d.valuation === null ? null : d.valuation * U, payoutAddress: dep.offerings[d.ticker].payout ?? null, status: 'APPROVED', isDemo: true, createdById: owner.id, submittedAt: now, reviewNote: 'Seeded demo company' },
   });
   await prisma.companyMember.upsert({ where: { companyId_userId: { companyId: company.id, userId: owner.id } }, update: {}, create: { companyId: company.id, userId: owner.id } });
   const c = dep.offerings[d.ticker];

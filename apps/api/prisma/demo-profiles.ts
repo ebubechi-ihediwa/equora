@@ -78,4 +78,22 @@ export const DEMO_PROFILES: Record<string, CompanyProfile> = {
       { date: '2025-03', title: '85th enterprise customer', detail: 'Platform now plans more than 1.2M shipments a week.' },
     ],
   },
+  'stellar-toolkit': {
+    tagline: 'Typed building blocks for Stellar developers',
+    repoUrl: 'https://github.com/example/stellar-toolkit',
+    license: 'MIT',
+    tokenPromise: 'A supporter token shows that you backed Stellar Toolkit. It is not equity: it gives no ownership of the project, no vote and no income, and it may never be worth anything. Your money goes straight to the maintainers.',
+    founders: [
+      { name: 'Ada Okafor', role: 'Lead maintainer', bio: 'Builds and reviews the core library.' },
+      { name: 'Tunde Bello', role: 'Maintainer', bio: 'Docs, examples and releases.' },
+    ],
+    metrics: [{ label: 'GitHub stars', value: '1,240' }, { label: 'Weekly downloads', value: '8.3k' }],
+    milestones: [
+      { date: '2026-09', title: 'v1.0 released', detail: 'Stable API for accounts and payments.' },
+      { date: '2026-12', title: 'Soroban helpers', detail: 'Typed contract clients.' },
+    ],
+    rounds: [],
+    revenue: [],
+    useOfProceeds: [],
+  },
 };

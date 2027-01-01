@@ -69,7 +69,7 @@ function Reviewers() {
 
 const CARDS = [
   { title: 'Investors', body: 'Subscribe in a primary offering, then list or buy shares with limit orders. You hold them in your own wallet.', href: '/register', visual: <Investors /> },
-  { title: 'Issuers', body: 'Submit a company and an equity offering for review, then watch subscriptions arrive on-chain once it is approved.', href: '/register?role=ISSUER', visual: <Issuers /> },
+  { title: 'Issuers', body: 'Submit a company and an equity offering, or an open source or community project with supporter tokens. Review comes first, then subscriptions arrive on-chain.', href: '/register?role=ISSUER', visual: <Issuers /> },
   { title: 'Reviewers', body: 'Approve companies, offerings and investor eligibility. Approvals reach the token contract and an audit log.', href: '/#trust', visual: <Reviewers /> },
 ];
 
@@ -78,7 +78,7 @@ export function Audience() {
     <Section className="pb-24" label="Who Equora is for">
       <Reveal className="mb-[52px] grid gap-6 md:grid-cols-[1.5fr_1fr] md:items-end">
         <Heading lead="Built for everyone in the cap table," rest="from the first subscriber to the reviewer." />
-        <p className="max-w-sm text-body text-fg-secondary md:justify-self-end">Start as an investor today. Add an issuer role when you have a company to list; reviewers keep both sides honest.</p>
+        <p className="max-w-sm text-body text-fg-secondary md:justify-self-end">Start as an investor today. Add an issuer role when you have a company or project to list; reviewers keep both sides honest.</p>
       </Reveal>
       <div className="grid gap-[14px] md:grid-cols-3">
         {CARDS.map(({ title, body, href, visual }, i) => (

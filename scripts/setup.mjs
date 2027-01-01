@@ -120,7 +120,7 @@ let deploymentsFile = resolve(root, 'contracts/deployments.testnet.json');
 let signerSecret = '';
 const envExists = existsSync(resolve(root, 'apps/api/.env')) && !flag('force');
 if (!flag('no-chain') && !envExists) {
-  say('  Chain mode: deploying your own demo contracts to Stellar Testnet (about 3 to 5 minutes, needs internet).');
+  say('  Chain mode: deploying your own demo contracts to Stellar Testnet (about 4 to 6 minutes, needs internet).');
   try {
     const { bootstrapChain } = await import('./chain-bootstrap.mjs');
     const r = await bootstrapChain({ log: say, fresh: flag('fresh-chain') });

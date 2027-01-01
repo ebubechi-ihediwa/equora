@@ -2,7 +2,7 @@
 
 > **Demo only.** Equora is a hackathon MVP on **Stellar Testnet**. Companies are fictional. Equity tokens are demonstration assets with no monetary value. They do **not** represent legal ownership in any real company or security. The demo payment asset **DUSD is not USDC** and has no value.
 
-Own a piece of what comes next. Companies issue tokenised equity in a **primary market** (fixed-price offerings). Shareholders trade it in a **secondary market** (limit-order book) with **atomic, dual-authorised settlement on Soroban**.
+Own a piece of what comes next. Companies issue tokenised equity in a **primary market** (fixed-price offerings), and open source and community projects can raise with non-equity **supporter tokens**. Shareholders trade it in a **secondary market** (limit-order book) with **atomic, dual-authorised settlement on Soroban**.
 
 | Milestone | State |
 |---|---|
@@ -43,7 +43,7 @@ Equity in young companies is illiquid and opaque. A startup raises from a handfu
 | Role | What they do in Equora |
 |---|---|
 | **Investor** | Subscribes to an offering, then buys and sells shares from their own wallet |
-| **Issuer** | Lists a company and runs an offering with guided wizards, then watches subscriptions and the cap table fill in |
+| **Issuer** | Lists a company, or an open source or community project, and runs an offering with guided wizards, then watches subscriptions and the cap table fill in |
 | **Reviewer (admin)** | Approves companies, offerings and investor eligibility, with an audit trail of every decision |
 
 ## Why Equora
@@ -70,6 +70,7 @@ A fictional example, Stellar Toolkit, is listed live on Testnet: https://equora-
 | Asset | What it is |
 |---|---|
 | **Equity tokens** (for example `ASTRA`) | SEP-41 Soroban tokens with an on-chain eligibility allowlist. Only wallets an admin has approved can hold them. Labelled as demonstration tokens everywhere in the UI |
+| **Supporter tokens** (for example `TKITX`) | Same token contract, for open source and community projects. Not equity: no ownership, vote, income or return. Funds go to the project's own payout account |
 | **DUSD** (Demo Dollar) | An unrestricted token contract minted by a rate-limited faucet (once per hour). It stands in for a stablecoin so the exchange works end to end. Not USDC, not redeemable, no value |
 
 Nothing in Equora implies legal title, dividends, voting rights or a regulated offering.
@@ -220,7 +221,7 @@ flowchart TD
   D -- "already on port 54329" --> U
   D -- "Docker running" --> DK[Start PostgreSQL 17 in Docker]
   D -- none --> X2[Stops with two ways to fix it]
-  U --> CH[Chain mode: new Friendbot-funded signer,<br/>deploy DUSD, exchange and 4 offerings]
+  U --> CH[Chain mode: new Friendbot-funded signer,<br/>deploy DUSD, exchange and 5 offerings]
   DK --> CH
   CH --> E[Generate secrets and write env files]
   E --> M[Create tables and seed demo data]
@@ -233,9 +234,9 @@ flowchart TD
 | 1 | Checks Node and pnpm | Stops with a clear message if missing |
 | 2 | Runs `pnpm install --frozen-lockfile`, builds `packages/shared` | `node_modules`, `packages/shared/dist` |
 | 3 | Finds or starts PostgreSQL 17 | Docker container `equora-db` on port 54329 |
-| 4 | **Chain mode.** Creates a new Testnet account funded by Friendbot and deploys DUSD, the exchange and four offerings from the prebuilt wasm in `contracts/wasm` (3 to 5 minutes) | `.chain/` (git-ignored) |
+| 4 | **Chain mode.** Creates a new Testnet account funded by Friendbot and deploys DUSD, the exchange and five offerings from the prebuilt wasm in `contracts/wasm` (4 to 6 minutes) | `.chain/` (git-ignored) |
 | 5 | Generates `AUTH_SECRET` and a demo password. Writes the new contract IDs and the signer into the env files | `apps/api/.env`, `apps/web/.env.local` |
-| 6 | Generates the Prisma client, applies migrations, seeds four demo accounts and four fictional offerings | The database |
+| 6 | Generates the Prisma client, applies migrations, seeds four demo accounts and five fictional offerings (four companies and one supporter-token project) | The database |
 | 7 | Prints the logins and starts everything | `logins.env` (git-ignored), then `pnpm dev` |
 
 When it finishes:
@@ -296,7 +297,7 @@ A tour of the whole product. Local logins come from `logins.env`. On the live si
 
 | # | Who | Do this | You should see |
 |---|---|---|---|
-| 1 | Anyone | Open **Companies** | Four fictional companies with their offerings |
+| 1 | Anyone | Open **Companies** | Four fictional companies and one open source project, each with its offering |
 | 2 | Admin | Sign in, open **Admin**, review pending items | The review centre with an audit trail |
 | 3 | Issuer | Sign in as the Astra Robotics issuer, open **Issuer** | The offering wizard and the cap table |
 | 4 | Investor A | Connect wallet 1, claim demo dollars from the faucet | A DUSD balance (live demo) |
