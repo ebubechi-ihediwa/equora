@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/brand/equora-banner.png" alt="Equora: own a piece of what comes next. The Web3 equity exchange on Stellar." width="100%">
+</p>
+
 # Equora: The Web3 Equity Exchange
 
 > **Demo only.** Equora is a hackathon MVP on **Stellar Testnet**. Companies are fictional. Equity tokens are demonstration assets with no monetary value. They do **not** represent legal ownership in any real company or security. The demo payment asset **DUSD is not USDC** and has no value.
